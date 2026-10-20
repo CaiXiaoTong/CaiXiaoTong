@@ -12,6 +12,8 @@
 
 支持 Android 14 / API 34 及以上。使用本人学号 / 工号与校园卡查询密码登录。
 
+安装包见 [Releases](https://github.com/CaiXiaoTong/CaiXiaoTong/releases)。
+
 ## 构建
 
 使用 JDK 22、Android SDK Platform 37 和本版本的 Gradle Wrapper，在 `local.properties` 中配置 Android SDK 路径。
@@ -26,6 +28,7 @@ macOS / Linux 使用 `./gradlew :app:assembleDebug`。依赖版本以本版本�
 
 - [开发说明](docs/development.md)
 - [项目架构](docs/architecture.md)
+- [构建与发版](docs/releases.md)
 
 ## 许可证
 
