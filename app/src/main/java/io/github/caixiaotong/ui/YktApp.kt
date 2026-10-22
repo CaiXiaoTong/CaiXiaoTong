@@ -24,6 +24,7 @@ import io.github.caixiaotong.RechargeViewModel
 import io.github.caixiaotong.FeeViewModel
 import io.github.caixiaotong.CardPasswordViewModel
 import io.github.caixiaotong.CardServiceViewModel
+import io.github.caixiaotong.data.PaymentCodeProblem
 import io.github.caixiaotong.data.CampusCardAction
 import io.github.caixiaotong.data.FeeProject
 import io.github.caixiaotong.data.WechatRechargeLaunch
@@ -348,6 +349,17 @@ private fun MainContent(
                                     onLogout = { if (isActive) viewModel.logout() },
                                     onRecharge = { if (isActive && !passwordState.loading) { cardModel.dismiss(); passwordModel.dismiss(); rechargeModel.open(state.username, state.account?.account, state.preview) } },
                                     rechargeLoading = rechargeState.loading && !rechargeState.visible,
+                                    onUnlost = {
+                                        val account = state.account?.account
+                                        if (isActive && account != null && state.problem == PaymentCodeProblem.Lost &&
+                                            feeOpening == null && !rechargeState.loading && !cardState.loading && !passwordState.loading) {
+                                            rechargeModel.dismiss()
+                                            passwordModel.dismiss()
+                                            cardModel.openUnlost(state.username, account, state.preview)
+                                        }
+                                    },
+                                    unlostLoading = cardState.action == CampusCardAction.Unlost && cardState.loading,
+                                    unlostEnabled = feeOpening == null && !rechargeState.loading && !cardState.loading && !passwordState.loading,
                                 )
                                 1 -> HallPage(
                                     settings = settings,
