@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.caixiaotong.preview.PreviewNotes
+import io.github.caixiaotong.preview.UiPreview
 import io.github.caixiaotong.BillUiState
 import io.github.caixiaotong.data.BillDateFilter
 import io.github.caixiaotong.data.BillRecord
@@ -291,7 +293,7 @@ fun BillPage(
                                     item(key = "footer") { BillFooter(state, onLoadMore) }
                                 }
                             }
-                            if (state.preview) item(key = "preview") { BillPreviewNote() }
+                            if (UiPreview.enabled && state.preview) item(key = "preview") { PreviewNotes.Bill() }
                             }
                         }
                     }
