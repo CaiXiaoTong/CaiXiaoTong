@@ -14,6 +14,7 @@ internal object LoginConfiguration {
                 is JSONObject -> rawConfig
                 else -> throw JSONException("Invalid front config type")
             }
+            // The website may return loginType as a JSON string; parse it before reading the array.
             val rawMethods: Any? = config.opt("loginType")
             val methods = when (rawMethods) {
                 is String -> JSONArray(rawMethods)
