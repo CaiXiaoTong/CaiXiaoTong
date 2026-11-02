@@ -2,6 +2,7 @@ package io.github.caixiaotong.ui
 
 import io.github.caixiaotong.data.BalanceChange
 import io.github.caixiaotong.data.FeeProject
+import io.github.caixiaotong.data.ReadPage
 import io.github.caixiaotong.data.TransactionUpdate
 import org.junit.Assert.*
 import org.junit.Test

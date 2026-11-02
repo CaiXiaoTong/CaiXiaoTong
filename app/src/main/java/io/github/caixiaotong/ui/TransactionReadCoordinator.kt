@@ -2,9 +2,8 @@ package io.github.caixiaotong.ui
 
 import io.github.caixiaotong.data.BalanceChange
 import io.github.caixiaotong.data.FeeProject
+import io.github.caixiaotong.data.ReadPage
 import io.github.caixiaotong.data.TransactionUpdate
-
-internal enum class ReadPage { Payment, Hall, Bill, My, Profile, Account }
 
 /** Routes read invalidation; the shell supplies the current owner and eligible visible page. */
 internal class TransactionReadCoordinator(
