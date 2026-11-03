@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import io.github.caixiaotong.AvatarUiState
 import io.github.caixiaotong.AvatarViewModel
 import io.github.caixiaotong.ui.components.InlineErrorGroup
+import io.github.caixiaotong.ui.components.ReadProgressOverlay
 import io.github.caixiaotong.ui.components.bottomSheetSafeArea
 import io.github.caixiaotong.ui.components.rememberWhileShown
 import io.github.caixiaotong.ui.components.rememberOverlaySession
@@ -78,12 +79,17 @@ internal fun AvatarEditor(model: AvatarViewModel, state: AvatarUiState, official
                         ProfileAvatar(content.bytes ?: official, 88.dp, custom = content.bytes != null,
                             prepared = content.image, pending = content.restoring)
                         Text("仅在本机显示", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                        if (content.loading || content.restoring) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
-                        InlineErrorGroup(content.error, 16.dp) {
-                            TextButton("从相册选择", ::pick, enabled = enabled, modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.textButtonColorsPrimary())
-                            if (content.bytes != null) TextButton(if (content.saving) "恢复中" else "恢复校园头像",
-                                model::restoreOfficial, enabled = enabled, modifier = Modifier.fillMaxWidth())
+                        Box(Modifier.fillMaxWidth()) {
+                            InlineErrorGroup(content.error, 16.dp) {
+                                TextButton("从相册选择", ::pick, enabled = enabled, modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.textButtonColorsPrimary())
+                                if (content.bytes != null) TextButton(if (content.saving) "恢复中" else "恢复校园头像",
+                                    model::restoreOfficial, enabled = enabled, modifier = Modifier.fillMaxWidth())
+                            }
+                            Box(Modifier.matchParentSize()) {
+                                ReadProgressOverlay(content.loading || content.restoring,
+                                    modifier = Modifier.align(Alignment.TopCenter).offset(y = (-8).dp))
+                            }
                         }
                     } else {
                         val crop by rememberUpdatedState(content.crop)
