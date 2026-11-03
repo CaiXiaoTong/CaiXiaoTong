@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.caixiaotong.data.PaymentAccount
 import io.github.caixiaotong.data.PaymentCodeProblem
+import io.github.caixiaotong.data.ReadFailureKind
 import io.github.caixiaotong.ui.AppTheme
 import io.github.caixiaotong.ui.ThemeSettings
 import io.github.caixiaotong.ui.pages.PaymentPage
@@ -147,7 +148,7 @@ class PaymentCardLayoutTest {
     @Test
     @Config(qualifiers = "zh-rCN-w360dp-h800dp-xxhdpi", fontScale = 1.5f)
     fun largeFontReadFailureUsesSingleLineStatusAndRetainsTheBalanceInDarkTheme() {
-        content(mutableStateOf(state(error = "网络连接失败")), dark = true)
+        content(mutableStateOf(state(error = "网络连接失败").copy(errorKind = ReadFailureKind.Network)), dark = true)
         val body = bounds("payment-code-content")
         val group = bounds("payment-status-group")
         assertEquals(body.center.y, group.center.y, 1f)
