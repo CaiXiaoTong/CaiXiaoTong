@@ -32,7 +32,6 @@ import io.github.caixiaotong.AppUpdateViewModel
 import io.github.caixiaotong.AppUpdateUiState
 import io.github.caixiaotong.DormUiState
 import io.github.caixiaotong.data.FeeRoomBinding
-import io.github.caixiaotong.data.PaymentCodeProblem
 import io.github.caixiaotong.data.CampusCardAction
 import io.github.caixiaotong.data.FeeProject
 import io.github.caixiaotong.data.ReadEnvironment
@@ -647,7 +646,7 @@ private fun MainContent(
                                                     onDismissLifeSession = lifeModel::dismissSession,
                                                     onUnlost = {
                                                         val account = state.account?.account
-                                                        if (isActive && account != null && state.problem == PaymentCodeProblem.Lost &&
+                                                        if (isActive && account != null && state.accountCard?.let { it.account == account && it.lost && !it.frozen } == true &&
                                                             feeOpening == null && !rechargeState.loading && !cardState.loading && !passwordState.loading) {
                                                             if (!allowOnlineEntry(context, state.preview)) return@PaymentPage
                                                             rechargeModel.dismiss()
