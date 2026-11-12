@@ -20,6 +20,8 @@
 
 Version Catalog 集中管理插件和依赖版本。
 
+业务 JSON 使用 kotlinx.serialization。
+
 `analytics/` 管理统计事件与授权。
 
 ## 依赖关系
@@ -50,7 +52,6 @@ OkHttp 共用连接池，支持 HTTP/2、gzip 和取消。校园卡请求限制�
 
 凭据通过 Android Keystore + AES-GCM 加密保存在本机。付款码和支付授权不持久化，应用禁用系统数据备份。
 
-设置使用本地偏好存储，业务记录由各数据组件读写。
 
 ## 状态恢复
 

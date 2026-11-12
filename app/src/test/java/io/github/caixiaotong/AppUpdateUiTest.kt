@@ -1,5 +1,7 @@
 package io.github.caixiaotong
 
+import kotlinx.serialization.json.*
+import io.github.caixiaotong.data.*
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -31,7 +33,6 @@ import androidx.compose.ui.unit.Density
 import io.github.caixiaotong.ui.pages.AboutPage
 import org.robolectric.shadows.ShadowToast
 import org.robolectric.Shadows.shadowOf
-import org.json.JSONObject
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.*
 import org.junit.Rule
