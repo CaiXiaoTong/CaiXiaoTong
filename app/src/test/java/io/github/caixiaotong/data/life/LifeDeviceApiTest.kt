@@ -1,9 +1,9 @@
 package io.github.caixiaotong.data.life
 
+import io.github.caixiaotong.data.testHttpClients
 import io.github.caixiaotong.data.HttpFixture
 import io.github.caixiaotong.data.AppHttp
 import io.github.caixiaotong.data.fixtureLifeDeviceApi
-
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -123,7 +123,7 @@ class LifeDeviceApiTest {
             assertEquals("POST", call.request.method)
             assertEquals("1.109.1", call.request.header("Version"))
             assertEquals(LifeDeviceProtocol.sign("test-secret", "123456789", call.url.path, "test-token"), call.request.header("sign"))
-            assertFalse(AppHttp.service.followRedirects)
+            assertFalse(testHttpClients.service.followRedirects)
         }
     }
 
