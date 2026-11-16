@@ -1,5 +1,8 @@
 package io.github.caixiaotong.ui.pages
 
+import io.github.caixiaotong.ui.components.AppCard as Card
+import io.github.caixiaotong.ui.components.AppButton as Button
+import io.github.caixiaotong.ui.components.AppOverlayDialog as OverlayDialog
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -25,7 +28,6 @@ import io.github.caixiaotong.data.life.*
 import io.github.caixiaotong.ui.components.*
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.Instant

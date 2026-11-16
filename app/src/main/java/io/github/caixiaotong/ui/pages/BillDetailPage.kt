@@ -1,8 +1,14 @@
 package io.github.caixiaotong.ui.pages
 
+import io.github.caixiaotong.ui.components.AppBackIcon
+import io.github.caixiaotong.ui.components.AppCard as Card
+import io.github.caixiaotong.ui.components.AppButton as Button
+import io.github.caixiaotong.ui.components.AppIconButton as IconButton
+import io.github.caixiaotong.ui.components.AppTopAppBar as TopAppBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,14 +25,14 @@ import io.github.caixiaotong.ui.ThemeSettings
 import io.github.caixiaotong.ui.components.*
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
 fun BillDetailPage(record: BillRecord?, settings: ThemeSettings, loading: Boolean = false, error: String? = null,
     onRetry: () -> Unit = {}, onBack: () -> Unit) {
     val scrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+    val listState = rememberLazyListState()
+    val topBarOffset = rememberLazyListTopBarOffset(listState, scrollBehavior)
     BarBlurHost(bottomBarBlurEnabled = false, topBarBlurEnabled = settings.blurTopBar.value) {
         Scaffold(topBar = {
             BlurredBar(topGradient = true) {
@@ -34,16 +40,19 @@ fun BillDetailPage(record: BillRecord?, settings: ThemeSettings, loading: Boolea
                     title = "账单详情",
                     largeTitle = "账单详情",
                     scrollBehavior = scrollBehavior,
+                    isContentScrolled = listState.canScrollBackward,
+                    visualContentOffset = topBarOffset,
                     color = Color.Transparent,
                     navigationIcon = {
-                        IconButton(onClick = onBack) { Icon(MiuixIcons.Back, contentDescription = "返回") }
+                        IconButton(onClick = onBack) { AppBackIcon(contentDescription = "返回") }
                     },
                 )
             }
         }) { padding ->
             BarBackdropContent(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().overScrollVertical().nestedScroll(scrollBehavior.nestedScrollConnection),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().topBarOverscroll(scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection),
                     contentPadding = PaddingValues(
                         top = padding.calculateTopPadding() + 16.dp,
                         bottom = padding.calculateBottomPadding() + 28.dp,

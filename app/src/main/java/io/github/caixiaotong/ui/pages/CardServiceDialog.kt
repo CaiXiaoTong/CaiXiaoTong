@@ -1,5 +1,9 @@
 package io.github.caixiaotong.ui.pages
 
+import io.github.caixiaotong.ui.components.AppTextButton as TextButton
+import io.github.caixiaotong.ui.components.AppButton as Button
+import io.github.caixiaotong.ui.components.AppOverlayBottomSheet as OverlayBottomSheet
+import io.github.caixiaotong.ui.components.AppOverlayDialog as OverlayDialog
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,8 +36,6 @@ import io.github.caixiaotong.ui.components.rememberOverlaySession
 import io.github.caixiaotong.ui.components.rememberWhileShown
 import io.github.caixiaotong.ui.components.rememberSampledImage
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class RecipientSheetPage { Query, Amount }

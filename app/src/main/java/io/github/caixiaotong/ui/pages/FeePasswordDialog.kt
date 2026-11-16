@@ -1,5 +1,7 @@
 package io.github.caixiaotong.ui.pages
 
+import io.github.caixiaotong.ui.components.AppButton as Button
+import io.github.caixiaotong.ui.components.AppOverlayDialog as OverlayDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -22,7 +24,6 @@ import io.github.caixiaotong.ui.components.InlineErrorGroup
 import io.github.caixiaotong.ui.components.rememberWhileShown
 import io.github.caixiaotong.ui.components.ReadLayout
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private data class FeePasswordDisplay(

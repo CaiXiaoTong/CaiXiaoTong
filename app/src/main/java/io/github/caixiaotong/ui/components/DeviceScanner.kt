@@ -1,5 +1,6 @@
 package io.github.caixiaotong.ui.components
 
+import io.github.caixiaotong.ui.components.AppTextButton as TextButton
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -63,7 +64,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.caixiaotong.BuildConfig
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.Icon
 import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicLong

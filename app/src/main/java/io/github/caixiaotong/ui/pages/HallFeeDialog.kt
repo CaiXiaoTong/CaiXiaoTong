@@ -1,5 +1,8 @@
 package io.github.caixiaotong.ui.pages
 
+import io.github.caixiaotong.ui.components.AppTextButton as TextButton
+import io.github.caixiaotong.ui.components.AppButton as Button
+import io.github.caixiaotong.ui.components.AppOverlayDialog as OverlayDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,7 +22,6 @@ import io.github.caixiaotong.data.*
 import io.github.caixiaotong.state.FeeFormDraft
 import io.github.caixiaotong.ui.components.*
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class HallFeePage { Target, Amount, Result }
@@ -408,6 +410,6 @@ private fun FeeMeterTypeSelector(label: String, types: List<String>, selected: I
     enabled: Boolean, onSelect: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().testTag("fee-meter-type"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        HallNeutralTabs(types, selected) { if (enabled) onSelect(it) }
+        HallNeutralTabs(types, selected, enabled, onSelect)
     }
 }

@@ -1,5 +1,7 @@
 package io.github.caixiaotong.ui.pages
 
+import io.github.caixiaotong.ui.components.AppTextButton as TextButton
+import io.github.caixiaotong.ui.components.AppOverlayBottomSheet as OverlayBottomSheet
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +38,6 @@ import io.github.caixiaotong.ui.components.rememberOverlaySession
 import io.github.caixiaotong.ui.components.SheetPageContent
 import io.github.caixiaotong.ui.components.SheetTitle
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.min
 

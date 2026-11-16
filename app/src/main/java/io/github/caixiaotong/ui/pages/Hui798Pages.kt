@@ -1,5 +1,7 @@
 package io.github.caixiaotong.ui.pages
 
+import io.github.caixiaotong.ui.components.AppTextButton as TextButton
+import io.github.caixiaotong.ui.components.AppButton as Button
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable

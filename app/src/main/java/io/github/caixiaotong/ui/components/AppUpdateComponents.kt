@@ -1,5 +1,8 @@
 package io.github.caixiaotong.ui.components
 
+import io.github.caixiaotong.ui.components.AppCard as Card
+import io.github.caixiaotong.ui.components.AppButton as Button
+import io.github.caixiaotong.ui.components.AppOverlayDialog as OverlayDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +33,6 @@ import io.github.caixiaotong.BuildConfig
 import io.github.caixiaotong.R
 import io.github.caixiaotong.data.UpdateDownloadPhase
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
