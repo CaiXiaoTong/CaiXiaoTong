@@ -48,6 +48,7 @@ require(updateChannel in listOf("stable", "beta"))
 android {
     namespace = "io.github.caixiaotong"
     compileSdk = 37
+    compileSdkMinor = 2
     defaultConfig {
         applicationId = "io.github.caixiaotong"
         minSdk = 34

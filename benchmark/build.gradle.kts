@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "io.github.caixiaotong.benchmark"
     compileSdk = 37
+    compileSdkMinor = 2
     targetProjectPath = ":app"
     defaultConfig {
         minSdk = 34
