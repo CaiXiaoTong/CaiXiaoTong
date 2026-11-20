@@ -43,6 +43,5 @@ adb shell am start -n io.github.caixiaotong.preview/io.github.caixiaotong.MainAc
 python -m unittest discover -s .github/scripts -p "test_verify_profiles.py"
 ```
 
-数据与界面测试使用独立样本和模拟响应。发布脚本的 Python 测试依赖 `cryptography`，Release Please 测试依赖与工作流版本匹配的 `release-please` 模块，可通过 `RELEASE_PLEASE_MODULE` 指定位置。
 
 本地依赖的来源、摘要及许可证见 [app/libs/README.md](../app/libs/README.md)，版权与许可声明随对应源码保留。
