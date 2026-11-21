@@ -1,10 +1,16 @@
 <resources>
     <string name="app_name" translatable="false">财小通</string>
     <string name="settings_title">Settings</string>
+    <color name="splash_background">#FFFFFF</color>
     <style name="Theme.CaiXiaoTong" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">#F7F7F7</item>
+    </style>
+    <style name="Theme.CaiXiaoTong.Splash" parent="Theme.SplashScreen">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.CaiXiaoTong</item>
     </style>
     <style name="Theme.UnionPay" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:dialogTheme">@android:style/Theme.Dialog</item>
