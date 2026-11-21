@@ -45,6 +45,7 @@ import io.github.caixiaotong.HallViewModel
 import io.github.caixiaotong.LifeDevicesViewModel
 import io.github.caixiaotong.LifeScannerResult
 import io.github.caixiaotong.ScannerActivity
+import io.github.caixiaotong.ScannerAppearance
 import io.github.caixiaotong.ScannerWindowMotion
 import io.github.caixiaotong.Hui798ViewModel
 import io.github.caixiaotong.HellobikeViewModel
@@ -112,11 +113,7 @@ fun YktApp(settings: ThemeSettings, viewModel: PaymentViewModel, billViewModel: 
         }
         return
     }
-    val mode = when (settings.themeMode.value) {
-        1 -> ColorSchemeMode.Light
-        2 -> ColorSchemeMode.Dark
-        else -> ColorSchemeMode.System
-    }
+    val mode = themeColorSchemeMode(settings.themeMode.value)
     AppTheme(mode, settings.accentMode.value, glassStyle = settings.glassStyle.value) {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val session by viewModel.sessionState.collectAsStateWithLifecycle()
@@ -629,8 +626,13 @@ private fun MainContent(
         try {
             val transitionStyle = settings.navTransitionStyle.value.coerceIn(0, 1)
             val motion = ScannerWindowMotion.forStyle(transitionStyle)
+            val appearance = ScannerAppearance(
+                themeMode = settings.themeMode.value,
+                accentMode = settings.accentMode.value,
+                glassStyle = settings.glassStyle.value,
+            )
             scannerLauncher.launch(
-                ScannerActivity.intent(context, transitionStyle),
+                ScannerActivity.intent(context, transitionStyle, appearance),
                 ActivityOptionsCompat.makeCustomAnimation(
                     context,
                     motion.openEnter,
