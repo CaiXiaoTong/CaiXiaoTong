@@ -56,6 +56,7 @@ import io.github.caixiaotong.analytics.*
 import io.github.caixiaotong.AppUpdateUiState
 import io.github.caixiaotong.DormUiState
 import io.github.caixiaotong.data.FeeRoomBinding
+import io.github.caixiaotong.data.DormMeterKind
 import io.github.caixiaotong.data.CampusCardAction
 import io.github.caixiaotong.data.FeeProject
 import io.github.caixiaotong.data.ReadEnvironment
@@ -819,13 +820,14 @@ private fun MainContent(
         }
         if (current != route) navigation.updateLife(current)
     }
-    fun openFee(project: FeeProject, requestedRoom: FeeRoomBinding? = null, saveOnly: Boolean = false) {
+    fun openFee(project: FeeProject, requestedRoom: FeeRoomBinding? = null, saveOnly: Boolean = false,
+        meterKind: DormMeterKind? = null) {
         if (!isActive) return
         if (!allowOnlineEntry(context, networkState.value.online, state.preview)) return
         rechargeModel.dismiss()
         cardModel.dismiss()
         passwordModel.dismiss()
-        feeModel.open(project, state.username, state.preview, requestedRoom, saveOnly)
+        feeModel.open(project, state.username, state.preview, requestedRoom, saveOnly, meterKind)
     }
     fun openBillStats() {
         if (!isActive) return
@@ -982,7 +984,9 @@ private fun MainContent(
                                                     dorm = dormState,
                                                     isActive = isActive && pagerState.currentPage == 1 && layers.isEmpty(),
                                                     onRefreshDorm = dormModel::refresh,
-                                                    onOpenDormFee = { project, target -> openFee(project, target) },
+                                                    onOpenDormFee = { project, target, kind ->
+                                                        openFee(project, target, meterKind = kind)
+                                                    },
                                                     onSelectRoom = dormModel::selectRoom, onRemoveRoom = dormModel::remove,
                                                     onAddRoom = { openFee(it, saveOnly = true) },
                                                     feeOpening = feeOpening, feeOpeningTarget = feeTarget,
@@ -1053,6 +1057,7 @@ private fun MainContent(
                                     HallFeeDialog(
                                         state = feeState, visible = isActive && dormPaymentVisible,
                                         project = feeProject, fixedTarget = feeTarget, saveOnly = feeSaveOnly,
+                                        meterKind = feeEntry?.meterKind,
                                         onDismiss = feeModel::dismiss,
                                         onSelect = feeModel::select,
                                         onRetry = feeModel::retry,
