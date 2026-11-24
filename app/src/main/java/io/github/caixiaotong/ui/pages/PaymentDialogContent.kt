@@ -2,6 +2,7 @@ package io.github.caixiaotong.ui.pages
 
 import io.github.caixiaotong.ui.components.AppButton as Button
 import io.github.caixiaotong.ui.components.AppOverlayBottomSheet as OverlayBottomSheet
+import io.github.caixiaotong.ui.components.AppTextField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
@@ -204,7 +205,7 @@ internal fun PaymentAmountPlaceholder(modifier: Modifier = Modifier, config: Rec
                 }
             }
             if (config?.allowCustom != false) PaymentControlPlaceholder {
-                TextField(state = rememberTextFieldState(), label = paymentAmountLabel(config),
+                AppTextField(state = rememberTextFieldState(), label = paymentAmountLabel(config),
                     useLabelAsPlaceholder = true, lineLimits = TextFieldLineLimits.SingleLine, enabled = false,
                     modifier = Modifier.trackInputFocus(false).fillMaxWidth())
             }
