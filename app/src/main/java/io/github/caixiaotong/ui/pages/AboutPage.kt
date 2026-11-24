@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.caixiaotong.BuildConfig
 import io.github.caixiaotong.R
+import io.github.caixiaotong.ui.nav.AppRoute
 import io.github.caixiaotong.ui.components.effect.BgEffectBackground
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -72,6 +73,8 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 
 // ---------------------------------------------------------------------------
 // Structure copied from the miuix example app's AboutPage (example/shared/src/
@@ -266,6 +269,10 @@ internal fun AboutPage(
                                 ArrowPreference(
                                     title = stringResource(R.string.about_references),
                                     onClick = onOpenReferences,
+                                    modifier = Modifier.navTransitionSource(AppRoute.References,
+                                        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                                        corners = NavTransitionCorners(0.dp, 0.dp, CardDefaults.CornerRadius, CardDefaults.CornerRadius),
+                                        sourceKey = "about-references"),
                                 )
                             }
                             Spacer(Modifier.height(12.dp))

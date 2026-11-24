@@ -16,10 +16,15 @@ import io.github.caixiaotong.R
 import io.github.caixiaotong.data.life.*
 import io.github.caixiaotong.ui.ThemeSettings
 import io.github.caixiaotong.ui.components.*
+import io.github.caixiaotong.ui.nav.AppRoute
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun AppSettingsContent(
@@ -62,7 +67,11 @@ internal fun AppSettingsContent(
         item { SmallTitle("通用") }
         item {
             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
-                ArrowPreference(title = stringResource(R.string.theme_title), onClick = onTheme)
+                ArrowPreference(title = stringResource(R.string.theme_title), onClick = onTheme,
+                    modifier = Modifier.navTransitionSource(AppRoute.Theme,
+                        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                        corners = NavTransitionCorners(CardDefaults.CornerRadius, CardDefaults.CornerRadius, 0.dp, 0.dp),
+                        sourceKey = "settings-theme"))
                 SwitchPreference(title = stringResource(R.string.payment_brightness),
                     checked = settings.paymentBrightness.value, onCheckedChange = settings::setPaymentBrightness,
                     modifier = Modifier.testTag("payment-brightness-switch"))
