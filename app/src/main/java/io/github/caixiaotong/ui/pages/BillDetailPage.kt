@@ -24,7 +24,6 @@ import io.github.caixiaotong.data.BillRecord
 import io.github.caixiaotong.ui.ThemeSettings
 import io.github.caixiaotong.ui.components.*
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
