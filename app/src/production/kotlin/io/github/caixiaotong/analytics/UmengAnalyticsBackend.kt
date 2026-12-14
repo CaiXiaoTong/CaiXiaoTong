@@ -2,6 +2,7 @@ package io.github.caixiaotong.analytics
 
 import android.content.Context
 import io.github.caixiaotong.BuildConfig
+import io.github.caixiaotong.platform.PlatformContext
 import com.umeng.analytics.MobclickAgent
 import com.umeng.commonsdk.UMConfigure
 
@@ -26,8 +27,8 @@ internal class UmengAnalyticsBackend(private val app: Context) : AnalyticsBacken
         return true
     }
 
-    override fun resume(context: Context) { MobclickAgent.onResume(context) }
-    override fun pause(context: Context) { MobclickAgent.onPause(context) }
+    override fun resume(context: PlatformContext) { MobclickAgent.onResume(context.androidContext) }
+    override fun pause(context: PlatformContext) { MobclickAgent.onPause(context.androidContext) }
     override fun disable() {
         MobclickAgent.disable()
         UMConfigure.submitPolicyGrantResult(app, false)
