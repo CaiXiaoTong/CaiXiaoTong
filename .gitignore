@@ -18,7 +18,7 @@ __pycache__/
 /build-version.properties
 /build-metadata.json
 
-# Installers and extracted dependency inspection files
+# Packages and compiled files
 *.apk
 *.aab
 *.apks
@@ -32,7 +32,7 @@ __pycache__/
 *.zip
 *.7z
 
-# Local diagnostics, downloaded docs and preview screenshots
+# Local tools and diagnostics
 /.agent/
 /tools/
 *.log
@@ -75,4 +75,5 @@ Desktop.ini
 /iosApp/DerivedData/
 /iosApp/DerivedDataSim/
 /iosApp/build-ipa/
+/iosApp/Vendor/
 /iosApp/*.ipa
