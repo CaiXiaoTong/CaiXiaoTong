@@ -2,7 +2,6 @@ package io.github.caixiaotong.data.life
 
 import io.github.caixiaotong.data.testHttpClients
 import io.github.caixiaotong.data.HttpFixture
-import io.github.caixiaotong.data.AppHttp
 import io.github.caixiaotong.data.fixtureLifeDeviceApi
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

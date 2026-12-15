@@ -1,11 +1,10 @@
 package io.github.caixiaotong
 
+import io.github.caixiaotong.platform.PlatformContext
 import io.github.caixiaotong.data.appUpdateInstallerFixture
 import io.github.caixiaotong.ui.testPreferences
 import io.github.caixiaotong.analytics.AnalyticsFixtures
 import android.app.Application
-import android.graphics.Bitmap
-import android.net.Uri
 import io.github.caixiaotong.analytics.AppAnalytics
 import io.github.caixiaotong.data.*
 import io.github.caixiaotong.data.life.*
@@ -19,11 +18,11 @@ internal fun appUpdateViewModelFixture(
     installer: AppUpdateInstaller = appUpdateInstallerFixture(app),
     now: () -> Long = System::currentTimeMillis,
 ): AppUpdateViewModel =
-    AppUpdateViewModel(store = store, checkUpdate = checkUpdate, installer = installer, now = now, analytics = AnalyticsFixtures.from(app))
+    AppUpdateViewModel(store = store, checkUpdate = checkUpdate, installer = AndroidUpdateInstallerClient(installer), now = now, analytics = AnalyticsFixtures.from(app))
 
 internal fun avatarViewModelFixture(
-    app: Application, store: LocalAvatarStore = LocalAvatarStore(app),
-    decode: (Uri) -> Bitmap = { AvatarImage.decode(app.contentResolver, it) },
+    app: Application, store: LocalAvatarStore = LocalAvatarStore(PlatformContext(app)),
+    decode: (String) -> ByteArray = AvatarDecoder(PlatformContext(app))::readBytes,
 ): AvatarViewModel =
     AvatarViewModel(store = store, decode = decode)
 

@@ -22,6 +22,8 @@ import io.github.caixiaotong.data.AppUpdateApi
 import io.github.caixiaotong.data.UpdateCheckStore
 import io.github.caixiaotong.data.UpdateCheckResult
 import io.github.caixiaotong.data.UpdateCheckReason
+import io.github.caixiaotong.platform.PlatformContext
+import io.github.caixiaotong.platform.platformOpenUrl
 import io.github.caixiaotong.ui.AppUpdateEffect
 import io.github.caixiaotong.ui.AppTheme
 import io.github.caixiaotong.ui.ThemeSettings
@@ -51,6 +53,22 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AppUpdateUiTest {
     @get:Rule val compose = createAndroidComposeRule<HiltUiTestActivity>()
+
+    @Test fun releaseNotesKeepTheCurrentTaskWhileAboutLinksUseANewTask() {
+        val context = PlatformContext(compose.activity)
+        val url = "https://example.org/release"
+        compose.runOnIdle {
+            assertTrue(platformOpenUrl(context, url, newTask = false))
+            val notes = shadowOf(compose.activity).nextStartedActivity
+            assertEquals(Intent.ACTION_VIEW, notes.action)
+            assertEquals(url, notes.dataString)
+            assertEquals(0, notes.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+            assertTrue(platformOpenUrl(context, url))
+            val about = shadowOf(compose.activity).nextStartedActivity
+            assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, about.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
     @Test fun releasePleaseNotesShowVersionOnceAndKeepMarkdownContent() {
         val release = UpdateRelease(10, "1.5.0", """
             ## [1.5.0](https://github.com/CaiXiaoTong/CaiXiaoTong/compare/v1.4.1...v1.5.0) (2026-11-12)
@@ -62,7 +80,7 @@ class AppUpdateUiTest {
             ### Bug Fixes
 
             * **ui:** 统一入场动画状态并避免切页重复播放 ([1adce9b](https://github.com/CaiXiaoTong/CaiXiaoTong/commit/1adce9bd613d8495da9a08fdb5a618a05c5733d8))
-        """.trimIndent(), "https://github.com/release", publishedAt = java.time.Instant.parse("2026-11-12T10:30:00Z"))
+        """.trimIndent(), "https://github.com/release", publishedAt = kotlin.time.Instant.parse("2026-11-12T10:30:00Z"))
         compose.setContent {
             AppTheme(ColorSchemeMode.Light) {
                 Scaffold { AppUpdateDialog(AppUpdateUiState(release = release, visible = true), onDismiss = {}) }
@@ -96,7 +114,6 @@ class AppUpdateUiTest {
     }
     private fun settings(): ThemeSettings {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         return themeSettingsFixture(app)
     }
     private fun capture(name: String) {

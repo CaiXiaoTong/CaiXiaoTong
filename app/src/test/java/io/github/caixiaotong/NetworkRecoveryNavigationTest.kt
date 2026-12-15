@@ -1,5 +1,6 @@
 package io.github.caixiaotong
 
+import io.github.caixiaotong.data.TestDirectories
 import io.github.caixiaotong.data.feeApiFixture
 import io.github.caixiaotong.data.yktApiFixture
 import io.github.caixiaotong.ui.themeSettingsFixture
@@ -96,7 +97,7 @@ class NetworkRecoveryNavigationTest {
         val holdCache = AtomicBoolean(false)
         val cacheEntered = CountDownLatch(1)
         val releaseCache = CountDownLatch(1)
-        val cache = DisplayCache(folder.root, { bytes, _ -> bytes }, { bytes, _ ->
+        val cache = DisplayCache(TestDirectories(folder.root), { bytes, _ -> bytes }, { bytes, _ ->
             if (holdCache.get()) {
                 cacheEntered.countDown()
                 check(releaseCache.await(30, TimeUnit.SECONDS))

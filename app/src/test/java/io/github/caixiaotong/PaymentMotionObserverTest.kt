@@ -1,5 +1,6 @@
 package io.github.caixiaotong
 
+import io.github.caixiaotong.platform.PlatformContext
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEventListener
@@ -46,7 +47,7 @@ class PaymentMotionObserverTest {
         val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val shadow = Shadow.extract<CountingSensorManager>(manager)
         shadow.addSensor(ShadowSensor.newInstance(Sensor.TYPE_GAME_ROTATION_VECTOR))
-        return PaymentMotionObserver(context) {} to shadow
+        return PaymentMotionObserver(PlatformContext(context)) {} to shadow
     }
 
     @Test fun resumedLifecycleReplayRegistersOnceAndCanRestartAfterStopping() {

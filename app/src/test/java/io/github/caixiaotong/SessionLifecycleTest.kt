@@ -1,5 +1,6 @@
 package io.github.caixiaotong
 
+import io.github.caixiaotong.data.TestDirectories
 import io.github.caixiaotong.data.cardServiceApiFixture
 import io.github.caixiaotong.data.feeApiFixture
 import io.github.caixiaotong.data.rechargeApiFixture
@@ -42,7 +43,7 @@ class SessionLifecycleTest {
     private val card = CampusCard("fake-card", "校园卡", owner, false, false, 0)
     private val account = PaymentAccount(card.account, "pay-account", "1", "账户", 10000)
     private val config = RechargeConfiguration("fee", "target", listOf(1000), null, null, true, false)
-    private val cache by lazy { DisplayCache(folder.root, { bytes, _ -> bytes }, { bytes, _ -> bytes }) }
+    private val cache by lazy { DisplayCache(TestDirectories(folder.root), { bytes, _ -> bytes }, { bytes, _ -> bytes }) }
     private var logins = 0
     private var writes = 0
     private var feeFailure: YktException? = null
@@ -166,7 +167,7 @@ class SessionLifecycleTest {
         assertTrue(bills.state.value.items.isEmpty())
         assertNull(mine.state.value.summary)
         assertTrue(hall.state.value.rooms.isEmpty())
-        assertTrue(folder.root.listFiles().orEmpty().isEmpty())
+        assertTrue(folder.root.resolve("display-v2").listFiles().orEmpty().isEmpty())
     }
 
     @Test fun feeAuthenticationFailureRevokesEveryPageAndDialogWithoutAnActiveUi() {
@@ -209,7 +210,7 @@ class SessionLifecycleTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertNull(mine.state.value.profile)
         assertNull(mine.state.value.avatar)
-        assertTrue(folder.root.listFiles().orEmpty().isEmpty())
+        assertTrue(folder.root.resolve("display-v2").listFiles().orEmpty().isEmpty())
     }
 
     @Test fun sameAccountLoginClosesOldDialogsEvenIfCollectorsSkipSignedOut() {

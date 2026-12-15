@@ -1,5 +1,6 @@
 package io.github.caixiaotong
 
+import io.github.caixiaotong.platform.PlatformContext
 import io.github.caixiaotong.data.yktApiFixture
 import io.github.caixiaotong.data.accountRepositoryFixture
 import io.github.caixiaotong.analytics.AppAnalytics
@@ -121,7 +122,7 @@ class PaymentViewModelTest {
     @After fun cleanup() { cardGate.complete(Unit); accountGate.complete(Unit); accountPublishGate.complete(Unit); paymentGate.complete(Unit); store.clear(); shadowOf(Looper.getMainLooper()).idle() }
 
     private fun startCodeAnalytics() {
-        analytics.resume(ApplicationProvider.getApplicationContext<Application>(), agreed = true)
+        analytics.resume(PlatformContext(ApplicationProvider.getApplicationContext<Application>()), agreed = true)
         analytics.pageVisible(AnalyticsPage.Payment)
     }
     private fun codeFetchCount() = analyticsBackend.events.count { it.first == "payment_code_fetched" }

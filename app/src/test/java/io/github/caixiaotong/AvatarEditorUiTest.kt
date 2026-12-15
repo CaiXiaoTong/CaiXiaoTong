@@ -1,5 +1,7 @@
 package io.github.caixiaotong
 
+import androidx.compose.ui.graphics.asImageBitmap
+import io.github.caixiaotong.platform.PlatformContext
 import io.github.caixiaotong.ui.themeSettingsFixture
 import android.app.Activity
 import android.content.Context
@@ -43,7 +45,6 @@ class AvatarEditorUiTest {
 
     private fun setup() {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         settings = themeSettingsFixture(app).apply { setTheme(1) }
         val payments = paymentViewModelFixture(app).apply { initialize(true) }
         val bills = billViewModelFixture(app).apply { initialize(true) }
@@ -165,9 +166,9 @@ class AvatarEditorUiTest {
         val app = compose.activity.application
         val payments = paymentViewModelFixture(app).apply { initialize(true) }
         val bills = billViewModelFixture(app).apply { initialize(true) }
-        val store = LocalAvatarStore(app)
+        val store = LocalAvatarStore(PlatformContext(app))
         val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
-        val bytes = AvatarImage.encode(bitmap, AvatarCrop())
+        val bytes = AvatarImage.encode(bitmap.asImageBitmap(), AvatarCrop())
         bitmap.recycle()
         val owner = "preview:${payments.state.value.username}"
         store.write(owner, bytes)

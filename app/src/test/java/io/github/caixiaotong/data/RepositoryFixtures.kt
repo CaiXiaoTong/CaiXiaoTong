@@ -1,5 +1,6 @@
 package io.github.caixiaotong.data
 
+import io.github.caixiaotong.platform.PlatformContext
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,7 +10,7 @@ import java.util.WeakHashMap
 private val defaultRepositories = WeakHashMap<Context, AccountRepository>()
 internal fun defaultRepositoryFixture(context: Context): AccountRepository =
     defaultRepositories.getOrPut(context.applicationContext) {
-        accountRepositoryFixture(yktApiFixture(), SecureVault(context), displayCache = DisplayCache(context))
+        accountRepositoryFixture(yktApiFixture(), SecureVault(PlatformContext(context)), displayCache = DisplayCache(PlatformContext(context)))
     }
 
 internal fun sharedReadStoreFixture(scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)) = SharedReadStore(scope)

@@ -1,5 +1,6 @@
 package io.github.caixiaotong
 
+import io.github.caixiaotong.data.TestDirectories
 import io.github.caixiaotong.data.feeApiFixture
 import io.github.caixiaotong.data.accountRepositoryFixture
 import android.app.Application
@@ -187,7 +188,7 @@ class UnifiedNetworkReadTest {
             reads.clear(); failReads = true
             val entered = CountDownLatch(1)
             val release = CountDownLatch(1).also { releases += it }
-            val cache = DisplayCache(folder.newFolder(kind), { bytes, _ -> bytes }, { bytes, _ ->
+            val cache = DisplayCache(TestDirectories(folder.newFolder(kind)), { bytes, _ -> bytes }, { bytes, _ ->
                 entered.countDown(); check(release.await(5, TimeUnit.SECONDS)); bytes })
             if (kind == "my") cache.write("fake-owner", DisplayKeys.Profile,
                 PersonalProfile("示例", "fake-owner", "", "", null), DisplayCodecs.Profile)
