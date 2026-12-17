@@ -1,6 +1,5 @@
 package io.github.caixiaotong.ui.pages
 
-import io.github.caixiaotong.ui.components.AppTextButton as TextButton
 import io.github.caixiaotong.ui.components.AppButton as Button
 import io.github.caixiaotong.ui.components.AppOverlayDialog as OverlayDialog
 import androidx.compose.foundation.layout.*
@@ -82,7 +81,6 @@ fun CardPasswordDialog(state: CardPasswordUiState, onDismiss: () -> Unit, onSele
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }), modifier = Modifier.fillMaxWidth())
             InlineErrorGroup(error, 12.dp) {
-                if (display.cards.isEmpty() && error != null && onRetry != null) TextButton("重试", onRetry, enabled = enabled)
                 if (UiPreview.enabled && display.preview) PreviewNotes.CardPassword()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = ::dismiss, enabled = state.visible && !display.submitting, modifier = Modifier.weight(1f)) { Text("取消") }

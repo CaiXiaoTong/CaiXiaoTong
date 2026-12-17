@@ -1,6 +1,5 @@
 package io.github.caixiaotong.ui.pages
 
-import io.github.caixiaotong.ui.components.AppTextButton as TextButton
 import androidx.compose.foundation.layout.*
 import io.github.caixiaotong.data.FormField
 import androidx.compose.runtime.*
@@ -72,7 +71,6 @@ internal fun RechargeDialog(
                     submitting = state.pending != null && state.phase == RechargePhase.Creating)
             } else if (!loading && error != null) {
                 io.github.caixiaotong.ui.components.AnimatedInlineError(error)
-                if (onRetry != null) TextButton("重试", onRetry, enabled = enabled)
             }
             }
         }
