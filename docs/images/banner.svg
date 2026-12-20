@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="430" viewBox="0 0 1280 430" role="img" aria-labelledby="title desc">
   <title id="title">财小通 · CaiXiaoTong</title>
-  <desc id="desc">校园一卡通 Android 客户端。蓝色校园房屋图标与一卡通卡片组成的项目横幅。</desc>
+  <desc id="desc">校园一卡通 Android / iOS 客户端。蓝色校园房屋图标与一卡通卡片组成的项目横幅。</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#f5f9ff"/>
@@ -36,14 +36,14 @@
   <circle cx="1205" cy="35" r="148" fill="none" stroke="#fff" stroke-width="1.5" opacity=".85"/>
   <circle cx="1205" cy="35" r="184" fill="none" stroke="#fff" stroke-width="1.5" opacity=".65"/>
   <g font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
-    <text x="72" y="93" fill="#4e78b3" font-size="16" font-weight="600" letter-spacing="2">校园一卡通 Android 客户端</text>
+    <text x="72" y="93" fill="#4e78b3" font-size="16" font-weight="600" letter-spacing="2">校园一卡通 Android / iOS 客户端</text>
     <text x="69" y="192" fill="#152b4c" font-size="76" font-weight="700">财小通</text>
     <text x="76" y="236" fill="#3478f6" font-size="25" font-weight="600" letter-spacing="1.2">CaiXiaoTong</text>
     <text x="73" y="293" fill="#526783" font-size="23">校园卡支付 · 充值缴费 · 账单查询</text>
     <g transform="translate(72 329)">
-      <rect width="268" height="35" rx="17.5" fill="#fff" opacity=".85"/>
+      <rect width="328" height="35" rx="17.5" fill="#fff" opacity=".85"/>
       <circle cx="18" cy="17.5" r="4" fill="#3478f6"/>
-      <text x="33" y="23" fill="#506c92" font-size="13" font-weight="600" letter-spacing=".5">Kotlin · Jetpack Compose · miuix</text>
+      <text x="33" y="23" fill="#506c92" font-size="13" font-weight="600" letter-spacing=".5">Kotlin Multiplatform · Compose · miuix</text>
     </g>
   </g>
   <g transform="translate(778 167) rotate(9 150 90)" filter="url(#shadow)">

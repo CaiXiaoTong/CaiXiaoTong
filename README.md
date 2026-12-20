@@ -13,7 +13,7 @@
 [![Android](https://img.shields.io/badge/Android-14%2B-3DDC84?style=flat&logo=android&logoColor=white)](https://github.com/CaiXiaoTong/CaiXiaoTong/releases)
 [![iOS](https://img.shields.io/badge/iOS-16%2B-000000?style=flat&logo=apple&logoColor=white)](https://github.com/CaiXiaoTong/CaiXiaoTong/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-4285F4?style=flat&logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-3478F6?style=flat)](https://github.com/CaiXiaoTong/CaiXiaoTong/blob/main/LICENSE)
 
 **[下载正式版](https://github.com/CaiXiaoTong/CaiXiaoTong/releases)** · **[界面预览](#界面预览)** · **[功能介绍](#功能介绍)** · **[项目文档](#项目文档)**
@@ -38,10 +38,10 @@
     <th align="center">我的</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/payment-light.png" width="200" alt="付款页面：二维码、条形码与校园卡余额"></td>
-    <td align="center"><img src="docs/images/hall-light.png" width="200" alt="大厅页面：水电费、校园网与代人充值"></td>
-    <td align="center"><img src="docs/images/bill-light.png" width="200" alt="账单页面：收支概览、搜索与交易明细"></td>
-    <td align="center"><img src="docs/images/mine-light.png" width="200" alt="我的页面：个人资料、校园卡管理与应用设置"></td>
+    <td align="center"><img src="website/assets/screens/payment-light@2x.webp" width="200" alt="付款页面：二维码、条形码与校园卡余额"></td>
+    <td align="center"><img src="website/assets/screens/hall-light@2x.webp" width="200" alt="大厅页面：水电费、校园网与代人充值"></td>
+    <td align="center"><img src="website/assets/screens/bill-light@2x.webp" width="200" alt="账单页面：收支概览、搜索与交易明细"></td>
+    <td align="center"><img src="website/assets/screens/mine-light@2x.webp" width="200" alt="我的页面：个人资料、校园卡管理与应用设置"></td>
   </tr>
 </table>
 
