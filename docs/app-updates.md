@@ -1,8 +1,8 @@
 # 应用更新
 
-更新模块读取 GitHub/CDN 的签名清单，根据 `versionCode` 和 Android API 级别选择版本，通过应用内下载器获取 APK，再交由系统安装器安装。
+更新模块只读取本平台的 GitHub/CDN 签名清单。`platform` 表示 `android` 或 `ios`，`channel` 仍表示 `stable` 或 `beta`。各平台、各渠道独立维护最新版本、修订号、有效期和强制边界。
 
-iOS 与 Android 共用清单格式、签名和应用标识校验、版本比较、渠道、冷却及强制更新规则。清单中的 `minSdk` 只用于 Android 兼容性判断。iOS 用户点击更新后打开签名清单指定的官方发布页，自行获取、签名和安装 IPA。应用不下载或校验 IPA 文件。
+两端共用签名校验、应用标识、`versionCode` 比较、冷却和强制更新规则。Android 校验 `minSdk`，应用内下载 APK 并交由系统安装器安装。iOS 按整数分段比较 `minIosVersion`（如 16.10 高于 16.2），更新时打开清单指定的 GitHub 版本页，由用户获取、自签并安装 IPA。iOS 客户端不下载或校验 IPA 文件。
 
 ## 用户交互
 
@@ -31,10 +31,10 @@ iOS 与 Android 共用清单格式、签名和应用标识校验、版本比较�
 - `updates/public-key.txt`：客户端编译时嵌入的 Ed25519 SPKI DER 公钥（Base64）。
 - `updates/policy.json`：在 `main` 分支按 stable/beta 管理人工强制边界及原因。初始边界均为 0。
 - `updates/sources.json`：发布时探测的 APK CDN 候选池。
-- `updates/{stable|beta}/latest.json`：签名的可变指针。
-- `updates/{stable|beta}/manifests/{revision}-{sha256}.json`：签名的不可变清单，文件名摘要绑定清单文件字节。
+- `updates/{stable|beta}/`：Android 更新目录。
+- `updates/ios/{stable|beta}/`：iOS 更新目录。
 
-`latest` 指针和不可变清单均由发布工作流生成。
+每个目录下的 `latest.json` 指针和不可变清单 `manifests/{revision}-{sha256}.json` 均由发布工作流生成。
 
 签名封套：
 
@@ -42,9 +42,9 @@ iOS 与 Android 共用清单格式、签名和应用标识校验、版本比较�
 { "algorithm": "Ed25519", "payload": "Base64 的 UTF-8 JSON 字节", "signature": "Base64 签名" }
 ```
 
-签名直接覆盖 payload 原始字节，避免跨语言 JSON 重排导致验签分歧。latest 的 payload 包含 `schemaVersion`、`channel`、`policyRevision`、`manifestPath`、`manifestSha256`、`expiresAt`。客户端分别验证指针签名、清单文件摘要和清单签名，再比对渠道、revision 及有效期。
+签名直接覆盖 payload 原始字节，避免跨语言 JSON 重排导致验签分歧。latest 的 payload 包含 `schemaVersion`、`platform`、`channel`、`policyRevision`、`manifestPath`、`manifestSha256`、`expiresAt`。客户端分别验证指针签名、清单文件摘要和清单签名，再比对平台、渠道、revision 及有效期。只有 Android 接受未声明平台的旧指针和清单。
 
-清单 payload 必含 `schemaVersion=1`、`channel`、`packageName`、`versionCode`、`versionName`、`minSdk`、`changelog`、`maxForcedVersionCode`、`policyRevision`、`urls`、`sha256`、`size`、`releaseUrl`、`expiresAt`；`publishedAt` 用带时区的 ISO 时间传输。展示时缺失/非法发布时间隐藏，不显示原始字符串。数字字段拒绝字符串、浮点和布尔类型。
+新清单的公共字段为 `schemaVersion=1`、`platform`、`channel`、`packageName`、`versionCode`、`versionName`、`changelog`、`maxForcedVersionCode`、`policyReason`、`policyRevision`、`sha256`、`size`、`releaseUrl`、`expiresAt`、`publishedAt`。展示时缺失或非法发布时间隐藏。整数拒绝字符串、浮点和布尔类型。Android 另含 `minSdk`、`urls`、`signerSha256`、`sourceConfigSha256`；iOS 另含最低系统版本字符串 `minIosVersion` 与官方 IPA 地址 `downloadUrl`，不使用 APK 下载源。
 
 七个元数据入口并发读取：GitHub Contents API 是唯一权威源，Raw 是官方兜底，jsDelivr、Fastly、Gcore、TestingCF、Statically 提供镜像。首个有效结果后额外收集 300ms 内的镜像以识别同 revision 冲突；权威不可用时选签名有效的最高 revision。Contents API 的 latest 指针 404 确认未发布；官方 Raw 的 latest 指针 404 且窗口内没有 Contents API 的有效清单时，也返回未发布。有效 Contents API 清单优先于 Raw 404。普通 CDN 404 和清单文件 404 都不能独立证明未发布。请求有 HTTPS、超时、1MiB 响应上限、缓存控制及 cache-buster；取消时关闭连接。
 
@@ -74,16 +74,16 @@ iOS 与 Android 共用清单格式、签名和应用标识校验、版本比较�
 
 ## Actions 发布顺序
 
-1. main/beta 普通提交只构建；Release Please 自动提出对应分支的版本和日志 PR。合并版本 PR 后创建带 tag 的 Draft Release，构建并签名，上传 APK 后按分支公开正式版或 Pre-release。beta 不再按每次普通推送直接发版。
-2. 显式调用 `publish-updates.yml`，解决默认 GITHUB_TOKEN 不触发 release.published 的问题。已存在 APK 时重试复用原制品。
+1. main/beta 普通提交只构建；合并 Release Please 版本 PR 后创建 Draft Release。默认构建双端，`release:android` 或 `release:ios` 标签指定单端，按实际安装包公开正式版或 Pre-release。
+2. 显式调用 `publish-updates.yml`，解决默认 GITHUB_TOKEN 不触发 release.published 的问题。只处理目标平台已有的安装包，剥离 GitHub 专用平台说明后再比较和签入日志。
 3. 人工发布、main 中的策略/候选池变更和每日定时维护均可触发；也支持手动指定已发布 tag 补发。
 4. 下载唯一 APK，用 aapt2/apksigner 从 APK 本体读取身份、检查非 debuggable、版本标签、渠道和预期签名证书。兼容 Build Tools 新旧的 `sdkVersion`/`minSdkVersion` 及 `Signer #1`/`V3.0 Signer:` 报告；多个方案的相同证书可以去重，任一其他证书仍拒绝。首次自动发布传入 keystore 公有证书指纹，后续清单保存 signerSha256；拒绝证书改变。
-5. 计算官方 APK SHA-256/size，并发完整下载候选 CDN，核对内容；至少五个不同起始与最终主机通过才继续。直接重定向到 GitHub 的别名不计入 CDN 数量。
+5. 两端分别计算官方制品 SHA-256/size。Android 并发完整下载候选 CDN，核对内容；至少五个不同起始与最终主机通过才继续。直接重定向到 GitHub 的别名不计入 CDN 数量。iOS 独立读取唯一 IPA 内主应用 Info.plist，核对包标识、构建号、完整版本、渠道、最低系统和文件名，不要求 APK 或 CDN 探活。
 6. 合并 main 中的人工策略，生成并签署不可变清单。签名 payload 限制为 512KiB，完整响应不超过 1MiB，与客户端验签/传输限制一致。上传不可变清单后通过 Raw 实际校验文件摘要，再独立提交并原子切换签名 latest 指针。
 7. 任何前置校验失败保留上一 latest。两个提交之间失败可遗留不可变清单，重试使用更高 revision。相同 Release/策略/日志/候选池且剩余有效期大于 14 天时去重。较旧 APK 不覆盖新指针。推送前同步远端，保留并发代码提交；策略或 latest 已改变时拒绝覆盖。
 8. 每日北京时间 08:30 检查续期/遗漏发布，也修复已提交 stable 指针但未成功设置 GitHub Latest 的情况。临时下载与 CDN 错误最多尝试三次；签名及策略校验错误直接失败。stable 清单完成后才设置 GitHub Latest，beta 不抢占。
 
-工作流共用 `app-update-metadata` 串行锁，使用最小 `contents: write` 和 GitHub secrets。分支规则若禁止工作流直接提交 main，需要为该发布工作流配置受控写入途径；不要强制覆盖分支。没有通过足够 CDN 的校验时，Release 可已存在，更新清单仍保持旧版，需要检查候选池并手动重试。
+工作流共用 `app-update-metadata` 串行锁，使用 `contents: write` 提交清单、`actions: write` 触发正式版官网刷新。分支规则若禁止工作流直接提交 main，需要配置受控写入途径，不能强制覆盖分支。某平台校验失败时，其指针保留旧版，另一平台仍可发布。
 
 
 ## 发布配置

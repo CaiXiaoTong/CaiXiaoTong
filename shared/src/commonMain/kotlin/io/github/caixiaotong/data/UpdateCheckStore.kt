@@ -2,7 +2,6 @@ package io.github.caixiaotong.data
 
 import io.github.caixiaotong.platform.AppConfig
 import io.github.caixiaotong.platform.currentInstant
-import io.github.caixiaotong.platform.platformSdkLevel
 import kotlin.time.Instant
 
 /** One installed-version view of the shared DataStore; channel is never cached separately. */
@@ -85,9 +84,9 @@ class UpdateCheckStore(
             }
         }.filter { it.versionCode > installedVersion &&
             (it.expiresAt?.let { exp -> exp > now() } == true || it.required(installedVersion)) &&
-            (it.minSdk <= platformSdkLevel() || it.required(installedVersion)) &&
+            (it.compatible() || it.required(installedVersion)) &&
             (it.channel == "stable" || preferences.updateChannel == "beta" || it.required(installedVersion)) }
-        return signed.maxByOrNull { it.versionCode }?.let { best ->
+        return signed.maxWithOrNull(compareBy<UpdateRelease> { it.compatible() }.thenBy { it.versionCode })?.let { best ->
             best.copy(maxForcedVersionCode = forcedBoundary(preferences).coerceAtMost(best.versionCode - 1))
         }
     }

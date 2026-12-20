@@ -25,8 +25,11 @@
   };
   const androidVersions = { 21: '5.0', 22: '5.1', 23: '6.0', 24: '7.0', 25: '7.1', 26: '8.0', 27: '8.1', 28: '9', 29: '10', 30: '11', 31: '12', 32: '12L', 33: '13', 34: '14', 35: '15', 36: '16' };
   const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const requested = new URLSearchParams(location.search).get('platform');
+  let platform = ['android', 'ios'].includes(requested) ? requested : isAppleMobile ? 'ios' : 'android';
+  const platformButtons = get('platform-switch').querySelectorAll('button');
   const system = (asset, release) => {
-    if (asset.platform === 'ios') return `iOS ${asset.minimumOs || '16.0'} 及以上`;
+    if (asset.platform === 'ios') return asset.minimumOs ? `iOS ${asset.minimumOs} 及以上` : 'iOS';
     const sdk = asset.minSdk ?? release.minSdk;
     return androidVersions[sdk] ? `Android ${androidVersions[sdk]} 及以上` : `Android API ${sdk} 及以上`;
   };
@@ -36,10 +39,17 @@
     const data = await window.releaseData.load();
     signal?.throwIfAborted();
     downloadSources = data.downloadSources;
-    if (path === 'latest') return data.latest;
+    const latest = data.latestByPlatform;
+    if (!latest[platform]) platform = latest.android ? 'android' : 'ios';
+    if (path === 'latest') {
+      get('platform-switch').hidden = !latest.android || !latest.ios;
+      platformButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.platform === platform)));
+      return latest[platform];
+    }
     const params = new URLSearchParams(path.split('?')[1]);
     const query = (params.get('q') || '').toLocaleLowerCase();
-    const items = data.releases.filter((release) => `${release.versionName} ${release.name} ${release.notes}`.toLocaleLowerCase().includes(query));
+    const items = data.releases.filter((release) => release.assets.some((asset) => asset.platform === platform) &&
+      `${release.versionName} ${release.name} ${release.notes}`.toLocaleLowerCase().includes(query));
     const start = Math.max(0, Number(params.get('cursor')) || 0);
     const limit = 10;
     return { items: items.slice(start, start + limit), total: items.length, nextCursor: start + limit < items.length ? String(start + limit) : null };
@@ -226,32 +236,14 @@
   let latestPending = true;
   let latestBusy = false;
   const retryDelays = [2000, 5000, 12000];
-  const preferredAsset = (release) => {
-    const platform = isAppleMobile ? 'ios' : 'android';
-    return release.assets.find((asset) => asset.platform === platform) || release.assets[0];
-  };
   const updateDeviceHint = (asset) => {
     const hint = get('device-hint');
-    const iosAsset = asset.platform === 'ios';
-    if (isAppleMobile && iosAsset) {
-      hint.hidden = false;
-      hint.textContent = 'iOS 版以未签名 IPA 提供，需要使用证书自签后安装。';
-    } else if (isAppleMobile) {
-      hint.hidden = false;
-      hint.textContent = latestRelease.assets.some((item) => item.platform === 'ios')
-        ? '此安装包适用于 Android。请选择 IPA 下载 iOS 版本。'
-        : '此版本仅提供 Android 安装包，暂无 iOS 版本。';
-    } else if (iosAsset) {
-      hint.hidden = false;
-      hint.textContent = '此安装包适用于 iPhone 和 iPad。';
-    } else {
-      hint.hidden = true;
-      hint.textContent = '';
-    }
+    hint.textContent = asset.platform === 'ios' ? 'iOS 版以未签名 IPA 提供，需要使用证书自签后安装。'
+      : isAppleMobile ? '此安装包仅适用于 Android 设备。' : '';
+    hint.hidden = !hint.textContent;
   };
   const selectAsset = (asset) => {
     selectedAsset = asset;
-    get('asset-select').selectedIndex = latestRelease.assets.indexOf(asset);
     const isIos = asset.platform === 'ios';
     get('size').textContent = size(asset.sizeBytes);
     get('system').textContent = system(asset, latestRelease);
@@ -284,13 +276,7 @@
       get('latest-notes-open').hidden = !release.notes.trim();
       get('version').textContent = `v${release.versionName}`;
       get('published').textContent = date(release.publishedAt);
-      get('asset-select').replaceChildren(...release.assets.map((asset, index) => {
-        const option = make('option', '', `${asset.name} · ${size(asset.sizeBytes)}`);
-        option.value = String(index);
-        return option;
-      }));
-      get('asset-picker').hidden = release.assets.length <= 1;
-      selectAsset(preferredAsset(release));
+      selectAsset(release.assets.find((asset) => asset.platform === platform));
       get('latest-content').hidden = false;
       get('latest-state').hidden = true;
       latestPending = false;
@@ -311,12 +297,21 @@
   };
   get('latest-notes-open').addEventListener('click', (event) => openNotes(latestRelease, event.currentTarget));
   get('package-open').addEventListener('click', (event) => openPackage(latestRelease, selectedAsset, event.currentTarget));
-  get('asset-select').addEventListener('change', (event) => selectAsset(latestRelease.assets[Number(event.target.value)]));
+  platformButtons.forEach((button) => button.addEventListener('click', () => {
+    if (button.dataset.platform === platform) return;
+    platform = button.dataset.platform;
+    const url = new URL(location.href);
+    url.searchParams.set('platform', platform);
+    history.replaceState(history.state, '', url);
+    loadLatest();
+    searchHistory();
+  }));
   get('copy-sha').addEventListener('click', () => copy(get('package-sha').textContent, get('package-copy-state')));
   get('copy-page').addEventListener('click', () => {
     const url = new URL(location.href);
     url.hash = '';
     url.search = '';
+    url.searchParams.set('platform', platform);
     copy(url.href);
   });
   let cursor = null;
@@ -409,9 +404,9 @@
     content.append(notesButton);
     const assets = make('div', 'history-assets');
     for (const asset of release.assets) {
+      if (asset.platform !== platform) continue;
       const row = make('div', 'history-asset');
       const info = make('div');
-      if (release.assets.length > 1) info.append(make('strong', '', asset.name));
       const metadata = make('p', 'history-asset__meta');
       metadata.append(make('span', '', system(asset, release)), make('span', '', size(asset.sizeBytes)));
       info.append(metadata);
@@ -448,6 +443,7 @@
     if (!append && !retry) {
       cursor = null;
       knownIds.clear();
+      get('release-list').querySelectorAll('a[download]').forEach((link) => link.downloadCleanup?.());
       get('release-list').replaceChildren();
       get('history-total').textContent = '';
       get('history-records').scrollTop = 0;
@@ -472,6 +468,7 @@
       get('history-skeleton').hidden = true;
       cursor = response.nextCursor || null;
       get('history-total').textContent = `${response.total} 个版本`;
+      document.getElementById('history-title').textContent = `${platform === 'ios' ? 'iOS' : 'Android'} 版本记录`;
       get('history-status').textContent = response.total === 0 ? historyQuery ? '没有找到匹配的正式版本，试试其他关键词。' : '暂无正式版记录。' : '';
       get('load-more').hidden = !cursor;
       historyPending = false;

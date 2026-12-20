@@ -2,6 +2,8 @@ package io.github.caixiaotong.data
 
 import io.github.caixiaotong.platform.AppConfig
 import io.github.caixiaotong.platform.PlatformContext
+import io.github.caixiaotong.platform.iosSystemVersion
+import io.github.caixiaotong.platform.platformSdkLevel
 import kotlin.time.Instant
 
 data class UpdateRequest(
@@ -9,7 +11,13 @@ data class UpdateRequest(
     val versionCode: Int,
     val sdkInt: Int,
     val channel: String = AppConfig.UPDATE_CHANNEL,
+    val iosVersion: String? = iosSystemVersion(),
 )
+
+internal fun iosVersionParts(value: String): List<Int> {
+    require(value.matches(Regex("[1-9][0-9]{0,3}(?:\\.[0-9]{1,4}){0,2}")))
+    return value.split('.').map(String::toInt)
+}
 
 data class UpdateRelease(
     val versionCode: Int,
@@ -28,7 +36,22 @@ data class UpdateRelease(
     val expiresAt: Instant? = null,
     val signedManifest: String = "",
     val signerSha256: String? = null,
+    val minIosVersion: String? = null,
+    val downloadUrl: String? = null,
 ) {
+    val platform: String get() = if (minIosVersion == null) "android" else "ios"
+
+    internal fun compatible(sdk: Int = platformSdkLevel(), iosVersion: String? = iosSystemVersion()): Boolean {
+        if (minIosVersion == null) return iosVersion == null && minSdk <= sdk
+        val current = iosVersionParts(iosVersion ?: return false)
+        val minimum = iosVersionParts(minIosVersion)
+        for (index in 0..2) {
+            val comparison = (current.getOrNull(index) ?: 0).compareTo(minimum.getOrNull(index) ?: 0)
+            if (comparison != 0) return comparison > 0
+        }
+        return true
+    }
+
     fun required(current: Int): Boolean =
         current <= maxForcedVersionCode && versionCode > current
 }

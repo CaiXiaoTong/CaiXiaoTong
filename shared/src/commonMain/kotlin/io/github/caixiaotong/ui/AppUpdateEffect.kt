@@ -10,7 +10,6 @@ import io.github.caixiaotong.UpdateFeedback
 import io.github.caixiaotong.data.PlatformIntent
 import io.github.caixiaotong.platform.AppConfig
 import io.github.caixiaotong.platform.currentPlatformContext
-import io.github.caixiaotong.platform.isIosPlatform
 import io.github.caixiaotong.platform.platformRememberUpdateLauncher
 import io.github.caixiaotong.platform.platformShowToast
 import io.github.caixiaotong.shared.resources.*
@@ -25,10 +24,7 @@ internal fun rememberUpdateInstallAction(model: AppUpdateViewModel): () -> Unit 
     )
     val launch: (PlatformIntent) -> Unit = { intent -> installLauncher(intent) }
     SideEffect { dispatch.value = launch }
-    return {
-        if (isIosPlatform) model.openDownloadPage(launch)
-        else model.downloadAndInstall(launch)
-    }
+    return { model.downloadAndInstall(launch) }
 }
 
 @Composable

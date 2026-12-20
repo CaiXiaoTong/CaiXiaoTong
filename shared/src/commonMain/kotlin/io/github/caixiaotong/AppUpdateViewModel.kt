@@ -369,6 +369,10 @@ class AppUpdateViewModel internal constructor(
             checkManually()
             return
         }
+        if (isIosPlatform) {
+            if (release.compatible()) launch(installer.installIntent(release))
+            return
+        }
         val downloadAttempt = ++downloadGeneration
         val analyticsAttempt = analytics.begin()
         var downloadStarted = false
@@ -422,12 +426,6 @@ class AppUpdateViewModel internal constructor(
                     retryInstallation = readyForInstall))
             } finally { if (downloadAttempt == downloadGeneration) downloadJob = null }
         }.also { downloadJob = it; it.start() }
-    }
-
-    fun openDownloadPage(launch: (PlatformIntent) -> Unit) {
-        if (!isIosPlatform || !foreground) return
-        val release = state.value.release ?: return
-        launch(installer.installIntent(release))
     }
 
     fun authorizationReturned(launch: (PlatformIntent) -> Unit) {

@@ -46,9 +46,9 @@
 .release-meta { display: grid; grid-template-columns: 1.1fr 1.1fr 1fr; gap: 12px; margin: 0 0 24px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .release-meta dt { font-size: 13px; color: var(--muted); }
 .release-meta dd { margin: 7px 0 0; font-size: 16px; font-weight: 700; }
-.asset-picker { display: grid; gap: 8px; margin-bottom: 16px; font-size: 14px; }
-.asset-picker label { color: var(--muted); }
-.asset-picker select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; color:var(--ink); background:var(--page); font:inherit; min-height:44px; }
+.platform-switch { display: flex; padding: 3px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.platform-switch button { border: 0; border-radius: 11px; padding: 0 13px; min-height: 38px; min-width: 62px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 650; }
+.platform-switch button[aria-pressed="true"] { background: var(--surface); color: var(--accent-deep); box-shadow: 0 1px 4px #0001; }
 .package-sources { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
 .package-sources h3 { font-size:15px; }
 .package-sources p { font-size: 14px; color:var(--muted); }
@@ -247,6 +247,7 @@ html.is-download-dialog-open, html.is-download-dialog-open body { overflow: hidd
   .download-dialog__body { padding: 18px 22px 24px; font-size: 13px; }
 }
 @media (max-width: 360px) {
+  .platform-switch button { padding: 0 8px; min-width: 48px; }
   .release-card { padding: 18px; }
   .release-card__heading h2 { font-size: 16px; }
   .release-identity h3 { font-size: 18px; }

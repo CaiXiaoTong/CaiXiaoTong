@@ -3,5 +3,11 @@
   "channels": {
     "stable": { "maxForcedVersionCode": 0, "reason": "暂不启用强制更新" },
     "beta": { "maxForcedVersionCode": 0, "reason": "暂不启用强制更新" }
+  },
+  "platforms": {
+    "ios": {
+      "stable": { "maxForcedVersionCode": 0, "reason": "暂不启用强制更新" },
+      "beta": { "maxForcedVersionCode": 0, "reason": "暂不启用强制更新" }
+    }
   }
 }

@@ -1,65 +1,28 @@
-# 自动构建与发版
-
-## 日常操作
-
-### 正式版
-
-1. 正常开发，将代码合并到 `main`。普通提交只构建 Debug 产物，不直接发布正式版。
-2. Release Please 会在 Pull requests 页面创建或更新版本发布 PR，包含 `version.txt` 和 `CHANGELOG.md` 的修改。
-3. 审核版本和日志后合并这个 PR。它会先创建 Draft Release，再由同一次工作流构建双端应用，上传签名 APK 和未签名 IPA 后公开 Release。
-4. 清单任务验证 APK、签名证书和至少五个 CDN，签名发布 stable 清单。成功后才将该正式版设置为 GitHub Latest。
-
-main 和 beta 都使用 Release Please 的版本 PR 流程。机器人生成的版本 PR 不需要人工修改版本、上传安装包或手动创建 tag。发布工作流显式调用清单任务，不依赖默认 `GITHUB_TOKEN` 再次触发 Actions。
-
-提交信息影响自动版本：`fix:` 通常提升补丁版本，`feat:` 通常提升次版本，`feat!:` 或 `BREAKING CHANGE:` 声明不兼容变更。工具根据提交信息计算，不分析代码语义。合并时的 squash 提交标题也应保留准确的 type 和描述；不能为了发版改变实际改动的类型。
-
-
-### 测试版
-
-1. 将代码推送到 `beta`。普通提交只构建 Debug 产物，Release Please 自动创建或更新面向 beta 的版本 PR。
-2. 审核版本和日志后合并版本 PR。创建 Draft Pre-release，构建并上传签名 APK 和未签名 IPA，随后公开 Pre-release、发布 beta 清单。不会抢占正式版的 GitHub Latest。
-
-
-
-APK 构建按白名单触发：应用与 benchmark 模块、Gradle 配置和 Wrapper、版本与 Release Please 配置、更新公钥，以及 APK 工作流直接使用的构建脚本。官网、文档、官网测试和生成的更新清单不触发 APK 构建；混合提交中只要包含白名单文件就会构建。策略和候选源修改由独立清单任务处理。指定版本的空提交仍由 `Check Release PR` 处理，手动 APK 构建不受路径过滤影响。其他分支不自动发布；PR 验证不注入学校或生活平台 Secrets。
-
-## 版本文件与编号
-
-| 文件/字段 | 谁维护 | 含义 |
-| --- | --- | --- |
-| `.release-please-manifest.json` | main 的 Release Please 版本 PR | 正式版本记录；beta PR 不修改它 |
-| `.release-please-manifest-beta.json` | beta 的版本 PR；main 的版本 PR 自动同步正式基线 | 测试版本记录及下一测试周期基线 |
-| `ci-version.properties:localVersionCode` | 开发者 | 本地开发默认编号，初始仍为 9 |
-| `ci-version.properties:versionCodeOffset` | 首次配置/迁移 | CI 编号偏移，初始 100000 |
-| `build-version.properties` | Actions 自动生成，不提交 | 当前 APK 的 versionName、versionCode、channel 和 commit |
-| `build-metadata.json` | Actions 自动生成并保存为发布资产 | 构建追踪信息 |
-
-Gradle 仅在明确设置 `APP_BUILD_VERSION_FILE` 时读取构建生成文件，本地普通构建不会误用残留 CI 配置。本地版本从 `version.txt` 读取，渠道默认 stable；测试构建可设置 `UPDATE_CHANNEL=beta`。普通 Debug/PR/手动构建沿用分支上的版本名称，不擅自推算下一版，也不会更新公开清单。
-
-发布编号为 `versionCodeOffset + github.run_number`。main、beta 共用 `.github/workflows/build.yml`，因此共用编号序列；Debug/PR/手动任务也消耗运行编号，允许跳号。APK 的 `versionName` 原样使用 Release Please 版本，beta 后缀数字是预发布序号，与安装编号无关。About 页面显示 versionCode，CI 包额外显示实际构建 commit 短摘要。合并后的正式发布使用后续工作流编号，可以覆盖此前的测试包；应用内更新仍只比较 versionCode。
-
-迁移工作流、修改偏移或存在更大历史编号时，必须先保证未来的编号高于两个渠道的所有已发布 APK。不要使用 `run_attempt`，不要为 beta 新建独立编号工作流。编号不按日重置，也不要求相邻。
-
+# 构建与发布
 
 ## 仓库配置
 
-允许 Actions 创建版本 PR。Release Please 默认使用 `GITHUB_TOKEN`，需要生成的 PR 触发普通检查时可配置 `RELEASE_PLEASE_TOKEN`，授予本仓库 Contents 和 Pull requests 读写权限。
+允许 GitHub Actions 创建拉取请求。发布任务需要创建标签、发布 Release 和提交更新清单的权限。普通贡献者提交 PR 不需要配置发布密钥。
 
-APK 签名需要 `SIGNING_KEY`、`ALIAS`、`KEYSTORE_PASSWORD`，接口配置见[开发说明](development.md)。更新私钥使用 `UPDATE_SIGNING_KEY`，见[清单配置](../updates/README.md)。清单任务需要受控提交 main 和更新 Latest 的权限；分支保护限制默认 Token 时，按已有授权配置 `UPDATE_PUBLISH_TOKEN`，不能强推覆盖保护。
+| 用途 | GitHub Actions 配置 |
+| --- | --- |
+| Android 签名 | Secrets：`SIGNING_KEY`（Base64 编码的 JKS）、`ALIAS`、`KEYSTORE_PASSWORD` |
+| 更新清单 | Secret：`UPDATE_SIGNING_KEY`（Ed25519 私钥），对应公钥为 `updates/public-key.txt` |
+| 生活服务 | Secrets：`PANGGUI_API_SECRET`、`HUI798_SIGN_SALT`，可选 `HUI798_API_GATEWAY` |
+| [使用统计](analytics.md) | Secrets：`UMENG_APP_KEY`、`UMENG_IOS_APP_KEY`；Variable：`UMENG_CHANNEL` |
 
-## 官网部署
+默认使用 `GITHUB_TOKEN`。如需让机器人创建的 PR 触发检查，可配置 `RELEASE_PLEASE_TOKEN`；更新任务需要单独授权时使用 `UPDATE_PUBLISH_TOKEN`。
 
-`Deploy website` 构建仓库内的官网、文档和公开正式版下载数据。官网相关文件推送到 main、更新清单任务成功完成，或在 main 手动运行该工作流时自动部署；普通 APK 构建完成不再额外触发官网部署。PR 只构建验证，不发布。
+## 发布流程
 
-Release 发布、编辑和删除事件先用 `GITHUB_TOKEN` 的 Actions 写权限调用 `workflow_dispatch`，在 main 重新运行官网工作流。Release 事件自身不进入部署环境，非 main 的手动运行也不构建或部署。转发任务与生产部署使用不同并发组，避免转发时占用生产部署队列。
+1. 将代码合并到 `main`（正式版）或 `beta`（测试版）。Release Please 根据提交内容维护版本 PR，可手动运行 **Check Release PR** 检查。
+2. 核对版本和更新说明。默认发布双端；如只发布一端，在版本 PR 添加 `release:android` 或 `release:ios`，不能同时添加。
+3. 合并版本 PR 后，**Build** 创建草稿，构建签名 APK 或未签名 IPA。检查 Release 附件和各平台的更新清单任务。
 
-`github-pages` 环境允许 main 分支和 `v*` 标签部署。已有 Release 标签会使用标签里的旧版工作流，main 的修改不会替换它们；保留标签部署规则可避免旧版本的 Release 编辑事件继续被环境拒绝。新工作流统一从 main 部署，仍会读取 main 上的官网代码和最新公开 Release 数据。
+版本名取自 `version.txt`。Android 本地开发编号为 `9`，CI 构建编号为 `100000 + GITHUB_RUN_NUMBER`，由 `ci-version.properties` 配置。重跑同一次工作流不会增加编号。
 
-## 故障恢复
+## 更新清单
 
-- 构建或签名失败：修正后重跑，缺少签名材料时不发布未签名产物。
-- Draft Release 未上传 APK：修复后重试原任务，避免重复版本。
-- APK 已公开但清单失败：检查 CDN、签名与策略，手动运行 `Publish app update metadata` 并填写原 tag。重试复用唯一原 APK，不重建覆盖。
-- 策略或 latest 并发变化：同步当前配置再重试，旧结果不覆盖新策略。
-- 续期失败：检查每日维护，已确认的强制边界不因错误或过期解除。
+`updates/policy.json` 定义各平台、各渠道的强制更新范围，`updates/sources.json` 定义下载来源。发布任务先验证安装包并写入签名清单，再更新对应平台和渠道的 `latest.json`。
 
+如果 Release 已发布但清单任务失败，排除错误后运行 **Publish app update metadata**，选择原标签和平台。首次手动发布 Android 清单且没有已有记录时提供证书指纹 `APK_SIGNER_SHA256`。不要手工修改已签名的文件。

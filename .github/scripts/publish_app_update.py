@@ -1,4 +1,4 @@
-"""Generate signed static manifests after checking actual Release APK bytes."""
+"""Generate independent signed manifests from published APK and IPA bytes."""
 from __future__ import annotations
 import argparse
 import base64
@@ -8,18 +8,22 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import subprocess
 import tempfile
 import time
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import quote, urlparse
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 from urllib.error import URLError
+from zipfile import ZipFile
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from release_notes import PLATFORMS, changelog
 
-MAX_APK = 512 * 1024 * 1024
+MAX_PACKAGE = 512 * 1024 * 1024
 MAX_PAYLOAD = 524_288
+IOS_VERSION = r"[1-9][0-9]{0,3}(?:\.[0-9]{1,4}){0,2}"
 
 
 class PublishingUnavailable(OSError):
@@ -38,12 +42,18 @@ def signing_key():
     return key
 
 
-def current_manifest(channel, public):
-    target = Path("updates", channel)
+def directory(platform, channel):
+    return Path("updates", "ios", channel) if platform == "ios" else Path("updates", channel)
+
+
+def current_manifest(channel, public, platform="android"):
+    target = directory(platform, channel)
     latest = target / "latest.json"
     if not latest.exists():
         return None
     pointer = decode(latest.read_bytes(), public)
+    if pointer.get("platform", "android") != platform:
+        raise ValueError("Existing pointer platform mismatch")
     path = pointer["manifestPath"]
     if not re.fullmatch(r"manifests/[1-9][0-9]*-[a-f0-9]{64}\.json", path) or pointer["channel"] != channel:
         raise ValueError("Invalid existing pointer")
@@ -51,6 +61,8 @@ def current_manifest(channel, public):
     if hashlib.sha256(body).hexdigest() != pointer["manifestSha256"]:
         raise ValueError("Existing manifest digest mismatch")
     manifest = decode(body, public)
+    if manifest.get("platform", "android") != platform:
+        raise ValueError("Existing manifest platform mismatch")
     if manifest["channel"] != channel or manifest["policyRevision"] != pointer["policyRevision"]:
         raise ValueError("Existing manifest channel/revision mismatch")
     return manifest
@@ -75,7 +87,7 @@ def verify_apk_signer(report, expected):
 
 
 def needs_refresh(old, release, rule, now, source_hash=None):
-    return (old is None or old["releaseUrl"] != release["url"] or old["changelog"] != release["body"]
+    return (old is None or old["releaseUrl"] != release["html_url"] or old["changelog"] != changelog(release["body"])
             or old["maxForcedVersionCode"] != rule["maxForcedVersionCode"]
             or old.get("policyReason") != rule["reason"]
             or source_hash is not None and old.get("sourceConfigSha256") != source_hash
@@ -83,26 +95,32 @@ def needs_refresh(old, release, rule, now, source_hash=None):
 
 
 def commit_and_push(path, message, policy_bytes, latest_path, latest_bytes, source_bytes=None):
+    base_head = run("git", "rev-parse", "HEAD")
     run("git", "add", str(path))
     run("git", "commit", "-m", message)
-    for attempt in range(3):
-        run("git", "fetch", "origin", "main")
-        run("git", "rebase", "origin/main")
-        remote_policy = subprocess.check_output(["git", "show", "origin/main:updates/policy.json"])
-        remote_latest = subprocess.run(["git", "show", f"origin/main:{latest_path.as_posix()}"], capture_output=True)
-        actual_latest = remote_latest.stdout if remote_latest.returncode == 0 else None
-        if remote_policy != policy_bytes or actual_latest != latest_bytes:
-            raise ValueError("Release policy/latest changed during publishing; refusing to overwrite it")
-        if source_bytes is not None:
-            remote_sources = subprocess.check_output(["git", "show", "origin/main:updates/sources.json"])
-            if remote_sources != source_bytes:
-                raise ValueError("CDN sources changed during publishing; refusing to publish stale verification")
-        result = subprocess.run(["git", "push", "origin", "HEAD:main"])
-        if result.returncode == 0:
-            return
-        if attempt < 2:
-            time.sleep(5)
-    raise subprocess.CalledProcessError(result.returncode, result.args)
+    try:
+        for attempt in range(3):
+            run("git", "fetch", "origin", "main")
+            run("git", "rebase", "origin/main")
+            remote_policy = subprocess.check_output(["git", "show", "origin/main:updates/policy.json"])
+            remote_latest = subprocess.run(["git", "show", f"origin/main:{latest_path.as_posix()}"], capture_output=True)
+            actual_latest = remote_latest.stdout if remote_latest.returncode == 0 else None
+            if remote_policy != policy_bytes or actual_latest != latest_bytes:
+                raise ValueError("Release policy/latest changed during publishing; refusing to overwrite it")
+            if source_bytes is not None:
+                remote_sources = subprocess.check_output(["git", "show", "origin/main:updates/sources.json"])
+                if remote_sources != source_bytes:
+                    raise ValueError("CDN sources changed during publishing; refusing to publish stale verification")
+            result = subprocess.run(["git", "push", "origin", "HEAD:main"])
+            if result.returncode == 0:
+                return
+            if attempt < 2:
+                time.sleep(5)
+        raise subprocess.CalledProcessError(result.returncode, result.args)
+    except Exception:
+        subprocess.run(["git", "rebase", "--abort"], capture_output=True)
+        subprocess.run(["git", "reset", "--hard", base_head], check=True, capture_output=True)
+        raise
 
 
 def https(url):
@@ -118,7 +136,7 @@ class HTTPSRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def fetch(url, maximum=MAX_APK, file=None):
+def fetch(url, maximum=MAX_PACKAGE, file=None):
     request = Request(https(url), headers={"User-Agent": "CaiXiaoTong-UpdatePublisher/1", "Cache-Control": "no-cache"})
     digest = hashlib.sha256()
     total = 0
@@ -162,25 +180,32 @@ def decode(envelope_bytes, public):
 
 
 def validate(manifest):
-    for name in ("schemaVersion", "versionCode", "policyRevision", "maxForcedVersionCode", "size", "minSdk"):
+    for name in ("schemaVersion", "versionCode", "policyRevision", "maxForcedVersionCode", "size"):
         if type(manifest[name]) is not int:
             raise ValueError(f"Invalid integer: {name}")
     if manifest["schemaVersion"] != 1 or manifest["channel"] not in ("stable", "beta"):
         raise ValueError("Invalid schema/channel")
     if not 0 <= manifest["maxForcedVersionCode"] < manifest["versionCode"] <= 2147483647:
         raise ValueError("Invalid forced boundary")
-    if manifest["policyRevision"] <= 0 or not 0 < manifest["size"] <= MAX_APK or manifest["minSdk"] <= 0:
-        raise ValueError("Invalid revision, size or SDK")
+    if manifest["policyRevision"] <= 0 or not 0 < manifest["size"] <= MAX_PACKAGE:
+        raise ValueError("Invalid revision or size")
     if not re.fullmatch(r"[a-f0-9]{64}", manifest["sha256"]):
         raise ValueError("Invalid SHA-256")
-    urls = manifest["urls"]
-    hosts = {urlparse(https(url)).hostname.lower() for url in urls if urlparse(url).hostname != "github.com"}
-    if not 6 <= len(urls) <= 20 or len(urls) != len(set(urls)) or len(hosts) < 5:
-        raise ValueError("At least five distinct CDN hosts plus the official fallback are required")
     https(manifest["releaseUrl"])
     for name in ("publishedAt", "expiresAt"):
         if datetime.fromisoformat(manifest[name].replace("Z", "+00:00")).tzinfo is None:
             raise ValueError("Time must include timezone")
+    if manifest["platform"] == "ios":
+        if not re.fullmatch(IOS_VERSION, manifest["minIosVersion"]):
+            raise ValueError("Invalid iOS requirement")
+        https(manifest["downloadUrl"])
+        return
+    if manifest["platform"] != "android" or type(manifest["minSdk"]) is not int or manifest["minSdk"] <= 0:
+        raise ValueError("Invalid Android SDK or platform")
+    urls = manifest["urls"]
+    hosts = {urlparse(https(url)).hostname.lower() for url in urls if urlparse(url).hostname != "github.com"}
+    if not 6 <= len(urls) <= 20 or len(urls) != len(set(urls)) or len(hosts) < 5:
+        raise ValueError("At least five distinct CDN hosts plus the official fallback are required")
 
 
 def run(*args):
@@ -203,63 +228,41 @@ def apk_identity(badging):
     return name, int(code), version, int(sdk.group(1))
 
 
-def publish(tag, do_publish=False):
-    repo = os.environ["GITHUB_REPOSITORY"]
-    release = json.loads(run("gh", "release", "view", tag, "--repo", repo, "--json",
-                             "tagName,body,publishedAt,isPrerelease,assets,url"))
-    if not release["publishedAt"]:
-        raise ValueError("Release has not been published")
-    assets = [asset for asset in release["assets"] if asset["name"].lower().endswith(".apk")]
-    if len(assets) != 1:
-        raise ValueError("Release must contain exactly one APK")
-    asset = assets[0]
-    channel = "beta" if release["isPrerelease"] else "stable"
-    key = signing_key()
-    public = key.public_key()
+def ipa_identity(ipa, tag, channel):
+    if release_order(tag, channel) is None:
+        raise ValueError("Release tag does not match iOS channel")
+    with ZipFile(ipa) as archive:
+        entries = [item for item in archive.infolist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", item.filename)]
+        if len(entries) != 1:
+            raise ValueError("IPA must contain one application Info.plist")
+        info = plistlib.loads(archive.read(entries[0]))
+    name = tag.removeprefix("v")
+    if (info["CFBundleIdentifier"] != "io.github.caixiaotong" or info["CFBundleShortVersionString"] != name.split("-")[0]
+            or info["CaiXiaoTongVersionName"] != name or info["CaiXiaoTongUpdateChannel"] != channel
+            or not re.fullmatch(r"[1-9][0-9]*", info["CFBundleVersion"])
+            or not re.fullmatch(IOS_VERSION, info["MinimumOSVersion"])):
+        raise ValueError("Invalid IPA identity, version, deployment target or channel")
+    return dict(packageName=info["CFBundleIdentifier"], versionCode=int(info["CFBundleVersion"]),
+                versionName=name, minIosVersion=info["MinimumOSVersion"])
+
+
+def android_identity(apk, tag, channel, public):
     signer = expected_signer(public)
-    policy_bytes = Path("updates/policy.json").read_bytes()
-    source_bytes = Path("updates/sources.json").read_bytes()
-    policy = json.loads(policy_bytes.decode("utf-8-sig"))
-    if policy["schemaVersion"] != 1:
-        raise ValueError("Unsupported policy schema")
-    rule = policy["channels"][channel]
-    if not rule["reason"].strip():
-        raise ValueError("Policy change reason is required")
-    with tempfile.TemporaryDirectory() as temporary:
-        apk = Path(temporary) / "release.apk"
-        with apk.open("wb") as stream:
-            digest, size, _, _ = fetch(asset["url"], file=stream)
-        tools = sorted(Path(os.environ["ANDROID_HOME"], "build-tools").iterdir(),
-                       key=lambda path: [int(part) for part in re.findall(r"\d+", path.name)])[-1]
-        verify_apk_signer(run(str(tools / "apksigner"), "verify", "--verbose", "--print-certs", str(apk)), signer)
-        badging = run(str(tools / "aapt2"), "dump", "badging", str(apk))
-        tree = run(str(tools / "aapt2"), "dump", "xmltree", str(apk), "--file", "AndroidManifest.xml")
-        if apk_channel(tree) != channel:
-            raise ValueError("APK update channel does not match Release prerelease flag")
-        package_name, code, name, min_sdk = apk_identity(badging)
-        if package_name != "io.github.caixiaotong" or tag not in (str(code), name, "v" + name):
-            raise ValueError("Release tag/package does not match APK")
-        if size != asset["size"]:
-            raise ValueError("Release asset size mismatch")
-    target = Path("updates", channel)
-    latest = target / "latest.json"
-    latest_bytes = latest.read_bytes() if latest.exists() else None
-    old = current_manifest(channel, public)
-    if old:
-        if code < old["versionCode"]:
-            print("A newer APK is already published; latest remains unchanged")
-            return
-        if rule["maxForcedVersionCode"] < old["maxForcedVersionCode"]:
-            raise ValueError("Forced boundary cannot roll back")
-        if code == old["versionCode"] and digest != old["sha256"]:
-            raise ValueError("A versionCode cannot be reused for different APK bytes")
-        if code == old["versionCode"] and digest == old["sha256"] and not needs_refresh(old, release, rule,
-                datetime.now(timezone.utc), hashlib.sha256(source_bytes).hexdigest()):
-            print("This Release/policy is already published")
-            if do_publish and channel == "stable":
-                run("gh", "release", "edit", tag, "--repo", repo, "--latest")
-            return
-    official = https(asset["url"])
+    tools = sorted(Path(os.environ["ANDROID_HOME"], "build-tools").iterdir(),
+                   key=lambda path: [int(part) for part in re.findall(r"\d+", path.name)])[-1]
+    verify_apk_signer(run(str(tools / "apksigner"), "verify", "--verbose", "--print-certs", str(apk)), signer)
+    badging = run(str(tools / "aapt2"), "dump", "badging", str(apk))
+    tree = run(str(tools / "aapt2"), "dump", "xmltree", str(apk), "--file", "AndroidManifest.xml")
+    if apk_channel(tree) != channel:
+        raise ValueError("APK update channel does not match Release prerelease flag")
+    package_name, code, name, min_sdk = apk_identity(badging)
+    if package_name != "io.github.caixiaotong" or tag not in (str(code), name, "v" + name):
+        raise ValueError("Release tag/package does not match APK")
+    return dict(packageName=package_name, versionCode=code, versionName=name, minSdk=min_sdk, signerSha256=signer)
+
+
+def apk_urls(repo, tag, asset, source_bytes, digest, size):
+    official = https(asset["browser_download_url"])
     owner, repository = repo.split("/")
     templates = json.loads(source_bytes.decode("utf-8-sig"))["apkCandidates"]
     candidates = list(dict.fromkeys(template.format(officialUrl=official, owner=owner, repo=repository,
@@ -288,17 +291,69 @@ def publish(tag, do_publish=False):
             urls.append(url); hosts.add(host); final_hosts.add(final_host)
     if len(hosts) < 5:
         raise PublishingUnavailable("Fewer than five CDN hosts passed full APK SHA-256 validation; latest remains unchanged")
-    urls = urls[:19] + [official]
+    return urls[:19] + [official]
+
+
+def publish(release, platform, key, do_publish, maintenance):
+    repo = os.environ["GITHUB_REPOSITORY"]
+    tag = release["tag_name"]
+    channel = "beta" if release["prerelease"] else "stable"
+    asset, = packages(release, platform)
+    official = https(asset["browser_download_url"])
+    root = f"https://github.com/{repo}/releases"
+    if release["html_url"] != f"{root}/tag/{tag}" or official != f"{root}/download/{tag}/{asset['name']}":
+        raise ValueError("Unexpected release or asset origin")
+    policy_bytes = Path("updates/policy.json").read_bytes()
+    policy = json.loads(policy_bytes.decode("utf-8-sig"))
+    if policy["schemaVersion"] != 1:
+        raise ValueError("Unsupported policy schema")
+    rule = (policy["channels"] if platform == "android" else policy["platforms"][platform])[channel]
+    if not rule["reason"].strip():
+        raise ValueError("Policy change reason is required")
+    source_bytes = Path("updates/sources.json").read_bytes() if platform == "android" else None
+    source_hash = hashlib.sha256(source_bytes).hexdigest() if source_bytes is not None else None
+    target = directory(platform, channel)
+    latest = target / "latest.json"
+    latest_bytes = latest.read_bytes() if latest.exists() else None
+    public = key.public_key()
+    old = current_manifest(channel, public, platform)
+    refresh = needs_refresh(old, release, rule, datetime.now(timezone.utc), source_hash)
+    if maintenance and not refresh:
+        return True
+    with tempfile.TemporaryDirectory() as temporary:
+        package = Path(temporary) / ("release" + PLATFORMS[platform][1])
+        with package.open("wb") as stream:
+            digest, size, _, _ = fetch(official, file=stream)
+        if size != asset["size"] or (asset.get("digest") and asset["digest"] != f"sha256:{digest}"):
+            raise ValueError("Release asset size or digest mismatch")
+        if platform == "ios":
+            identity = ipa_identity(package, tag, channel)
+            if asset["name"] != f"CaiXiaoTong-{identity['versionName']}-ios-arm64-unsigned.ipa":
+                raise ValueError("IPA filename does not match version")
+            identity.update(downloadUrl=official)
+        else:
+            identity = android_identity(package, tag, channel, public)
+    code = identity["versionCode"]
+    if old:
+        if code < old["versionCode"]:
+            print(f"A newer {platform} build is already published; latest remains unchanged")
+            return False
+        if rule["maxForcedVersionCode"] < old["maxForcedVersionCode"]:
+            raise ValueError("Forced boundary cannot roll back")
+        if code == old["versionCode"] and digest != old["sha256"]:
+            raise ValueError("A versionCode cannot be reused for different package bytes")
+        if code == old["versionCode"] and not refresh:
+            return True
+    if platform == "android":
+        identity.update(urls=apk_urls(repo, tag, asset, source_bytes, digest, size), sourceConfigSha256=source_hash)
     # A failed pointer switch may leave an uploaded immutable manifest. Never reuse its revision.
     revisions = [int(path.name.split("-", 1)[0]) for path in (target / "manifests").glob("*.json")]
     revision = max(revisions + [old["policyRevision"] if old else 0]) + 1
     expires = (datetime.now(timezone.utc) + timedelta(days=90)).isoformat(timespec="seconds").replace("+00:00", "Z")
-    manifest = dict(schemaVersion=1, channel=channel, packageName=package_name, versionCode=code,
-                    versionName=name, minSdk=min_sdk, publishedAt=release["publishedAt"],
-                    changelog=release["body"], maxForcedVersionCode=rule["maxForcedVersionCode"],
-                    policyReason=rule["reason"], policyRevision=revision, urls=urls, sha256=digest,
-                    size=size, releaseUrl=release["url"], expiresAt=expires, signerSha256=signer,
-                    sourceConfigSha256=hashlib.sha256(source_bytes).hexdigest())
+    manifest = dict(schemaVersion=1, platform=platform, channel=channel, publishedAt=release["published_at"],
+                    changelog=changelog(release["body"]), maxForcedVersionCode=rule["maxForcedVersionCode"],
+                    policyReason=rule["reason"], policyRevision=revision, sha256=digest,
+                    size=size, releaseUrl=release["html_url"], expiresAt=expires, **identity)
     validate(manifest)
     body = envelope(manifest, key)
     if len(body) > 1_048_576:
@@ -310,12 +365,12 @@ def publish(tag, do_publish=False):
     if destination.exists() and destination.read_bytes() != body:
         raise ValueError("Immutable manifest already exists with different content")
     destination.write_bytes(body)
-    pointer = dict(schemaVersion=1, channel=channel, policyRevision=revision, manifestPath=path,
+    pointer = dict(schemaVersion=1, platform=platform, channel=channel, policyRevision=revision, manifestPath=path,
                    manifestSha256=manifest_hash, expiresAt=expires)
     if do_publish:
         run("git", "config", "user.name", "github-actions[bot]")
         run("git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
-        commit_and_push(destination, f"chore(updates): publish immutable {channel} manifest {revision}",
+        commit_and_push(destination, f"chore(updates): publish immutable {platform} {channel} manifest {revision}",
                         policy_bytes, latest, latest_bytes, source_bytes)
         raw = f"https://raw.githubusercontent.com/{repo}/main/{destination.as_posix()}"
         for attempt in range(6):
@@ -330,17 +385,16 @@ def publish(tag, do_publish=False):
             raise PublishingUnavailable("Immutable manifest could not be verified after upload; latest unchanged")
     latest.write_bytes(envelope(pointer, key))
     if do_publish:
-        commit_and_push(latest, f"chore(updates): advance {channel} policy to {revision}",
+        commit_and_push(latest, f"chore(updates): advance {platform} {channel} policy to {revision}",
                         policy_bytes, latest, latest_bytes, source_bytes)
-        if channel == "stable":
-            run("gh", "release", "edit", tag, "--repo", repo, "--latest")
-    print(f"Validated {channel} revision {revision}, {len(hosts)} CDN hosts")
+    print(f"Validated {platform} {channel} revision {revision}")
+    return True
 
 
-def publish_with_retry(tag, do_publish):
+def publish_with_retry(release, platform, key, do_publish, maintenance):
     for attempt in range(3):
         try:
-            return publish(tag, do_publish)
+            return publish(release, platform, key, do_publish, maintenance)
         except (PublishingUnavailable, URLError, TimeoutError, ConnectionError) as error:
             if attempt == 2:
                 raise
@@ -358,49 +412,55 @@ def release_order(tag, channel):
     return None
 
 
-def maintain(do_publish):
-    public = signing_key().public_key()
-    rules = json.loads(Path("updates/policy.json").read_text(encoding="utf-8-sig"))["channels"]
+def packages(release, platform):
+    return [asset for asset in release["assets"] if asset["name"].lower().endswith(PLATFORMS[platform][1])]
+
+
+def newest(releases, platform, channel):
+    matches = [(order, release) for release in releases
+               if not release["draft"] and release["published_at"] and release["prerelease"] == (channel == "beta")
+               and packages(release, platform) and (order := release_order(release["tag_name"], channel)) is not None]
+    return max(matches, key=lambda item: item[0])[1] if matches else None
+
+
+def advance_latest(repo, tag):
+    order = release_order(tag, "stable")
+    if not order:
+        return
+    result = subprocess.run(["gh", "api", f"repos/{repo}/releases/latest"], capture_output=True, text=True)
+    if result.returncode and "HTTP 404" not in result.stderr:
+        raise RuntimeError(result.stderr)
+    if not result.returncode:
+        latest = json.loads(result.stdout)["tag_name"]
+        if order <= (release_order(latest, "stable") or ()):
+            return
+    run("gh", "release", "edit", tag, "--repo", repo, "--latest")
+
+
+def process(tag, selection, do_publish):
     repo = os.environ["GITHUB_REPOSITORY"]
-    releases = json.loads(run("gh", "release", "list", "--repo", repo, "--limit", "1000",
-                             "--json", "tagName,isPrerelease,isDraft"))
+    key = signing_key()
+    platforms = PLATFORMS if selection == "all" else [selection]
+    if tag:
+        release = json.loads(run("gh", "api", f"repos/{repo}/releases/tags/{quote(tag, safe='')}"))
+        if release["draft"] or not release["published_at"]:
+            raise ValueError("Release has not been published")
+        jobs = [(platform, release) for platform in platforms if packages(release, platform)]
+        if not jobs:
+            raise ValueError(f"No matching package for {selection} in {tag}")
+    else:
+        pages = json.loads(run("gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"))
+        releases = [record for page in pages for record in page]
+        jobs = [(platform, selected) for platform in platforms for channel in ("stable", "beta")
+                if (selected := newest(releases, platform, channel))]
     failures = []
-    for channel in ("stable", "beta"):
+    for platform, release in jobs:
         try:
-            old = current_manifest(channel, public)
-            candidates = [(order, release["tagName"]) for release in releases
-                          if not release["isDraft"] and release["isPrerelease"] == (channel == "beta")
-                          and (order := release_order(release["tagName"], channel)) is not None]
-            tag = max(candidates)[1] if candidates else None
-            if tag is None and old:
-                parsed = urlparse(old["releaseUrl"])
-                prefix = f"/{repo}/releases/tag/"
-                if parsed.hostname != "github.com" or not parsed.path.startswith(prefix):
-                    raise ValueError("Existing releaseUrl does not identify this repository")
-                tag = unquote(parsed.path[len(prefix):])
-            if tag is None:
-                print(f"No {channel} Release has been published; nothing to maintain")
-                continue
-            release = json.loads(run("gh", "release", "view", tag, "--repo", repo, "--json", "url,body,assets"))
-            if not any(asset["name"].lower().endswith(".apk") for asset in release["assets"]):
-                print(f"Release {tag} has no APK yet; leaving its metadata unchanged")
-                if old is None:
-                    continue
-                parsed = urlparse(old["releaseUrl"])
-                prefix = f"/{repo}/releases/tag/"
-                if parsed.hostname != "github.com" or not parsed.path.startswith(prefix):
-                    raise ValueError("Existing releaseUrl does not identify this repository")
-                tag = unquote(parsed.path[len(prefix):])
-                release = json.loads(run("gh", "release", "view", tag, "--repo", repo, "--json", "url,body,assets"))
-            if needs_refresh(old, release, rules[channel], datetime.now(timezone.utc),
-                    hashlib.sha256(Path("updates/sources.json").read_bytes()).hexdigest()):
-                publish_with_retry(tag, do_publish)
-            elif do_publish and channel == "stable":
-                # The pointer push can succeed while the final GitHub Latest update fails.
-                # Repair that final step without re-signing an otherwise current manifest.
-                run("gh", "release", "edit", tag, "--repo", repo, "--latest")
+            current = publish_with_retry(release, platform, key, do_publish, not tag)
+            if current and do_publish and not release["prerelease"]:
+                advance_latest(repo, release["tag_name"])
         except Exception as error:
-            failures.append(f"{channel}: {error}")
+            failures.append(f"{platform} {release['tag_name']}: {error}")
     if failures:
         raise RuntimeError("; ".join(failures))
 
@@ -410,9 +470,7 @@ if __name__ == "__main__":
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--tag")
     selection.add_argument("--maintain", action="store_true")
+    parser.add_argument("--platform", choices=["all", *PLATFORMS], default="all")
     parser.add_argument("--publish", action="store_true")
     args = parser.parse_args()
-    if args.maintain:
-        maintain(args.publish)
-    else:
-        publish_with_retry(args.tag, args.publish)
+    process(args.tag, args.platform, args.publish)

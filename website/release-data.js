@@ -32,6 +32,15 @@
             typeof source.template === 'string' && (source.template === '{officialUrl}' || source.template.startsWith('https://')))) {
           throw new Error('Invalid release snapshot');
         }
+        const platforms = ['android', 'ios'];
+        const includes = (release, platform) => release?.assets.some((asset) => asset.platform === platform);
+        data.latestByPlatform ??= Object.fromEntries(platforms.map((platform) => [platform,
+          includes(data.latest, platform) ? data.latest : data.releases.find((item) => includes(item, platform)) ?? null
+        ]));
+        for (const platform of platforms) {
+          const latest = data.latestByPlatform[platform];
+          if (latest !== null && (!valid(latest) || !includes(latest, platform))) throw new Error('Invalid platform release');
+        }
         return data;
       })().catch((error) => { pending = null; throw error; });
     }

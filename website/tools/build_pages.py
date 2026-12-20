@@ -18,6 +18,8 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 PROJECT = ROOT.parent
+sys.path.insert(0, str(PROJECT / ".github/scripts"))
+from release_notes import PLATFORMS, changelog
 
 
 def project_config():
@@ -58,7 +60,7 @@ def read_remote(url):
             time.sleep(attempt + 1)
 
 
-def signed_metadata(config):
+def signed_metadata(config, platform):
     """Optional enrichment: only accept the app's signed, unexpired stable manifest."""
     from cryptography.hazmat.primitives.serialization import load_der_public_key
 
@@ -72,11 +74,12 @@ def signed_metadata(config):
         key.verify(base64.b64decode(envelope["signature"], validate=True), payload)
         value = json.loads(payload)
         expiry = datetime.fromisoformat(value["expiresAt"].replace("Z", "+00:00"))
-        if value["schemaVersion"] != 1 or value["channel"] != "stable" or expiry <= datetime.now(timezone.utc):
+        if (value["schemaVersion"] != 1 or value["channel"] != "stable" or expiry <= datetime.now(timezone.utc)
+                or value.get("platform", "android") != platform):
             raise ValueError("Invalid or expired stable metadata")
         return value
 
-    channel = PROJECT / "updates/stable"
+    channel = PROJECT / ("updates/ios/stable" if platform == "ios" else "updates/stable")
     pointer = unpack((channel / "latest.json").read_bytes())
     path = pointer["manifestPath"]
     if not re.fullmatch(r"manifests/\d+-[a-f0-9]{64}\.json", path):
@@ -90,14 +93,21 @@ def signed_metadata(config):
     return manifest
 
 
-def release_requirements(tag):
+def release_requirements(tag, platform):
     """Read each release's own source configuration, including legacy numeric tags."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", tag):
         raise ValueError("Invalid Release tag")
-    source = subprocess.run(["git", "-C", str(PROJECT), "show", f"refs/tags/{tag}:app/build.gradle.kts"],
+    path = "iosApp/project.yml" if platform == "ios" else "app/build.gradle.kts"
+    source = subprocess.run(["git", "-C", str(PROJECT), "show", f"refs/tags/{tag}:{path}"],
                             capture_output=True, text=True, encoding="utf-8")
     if source.returncode:
         raise ValueError(f"Missing source for Release {tag}; checkout must include tags and history")
+    if platform == "ios":
+        package = re.search(r'\bPRODUCT_BUNDLE_IDENTIFIER:\s*["\']?([\w.-]+)', source.stdout)
+        minimum = re.search(r'deploymentTarget:\s+iOS:\s*["\']?([0-9.]+)', source.stdout)
+        if not package or not minimum:
+            raise ValueError(f"Cannot read iOS requirements for {tag}")
+        return {"minimumOs": minimum[1], "packageName": package[1]}
     package = re.search(r'\bapplicationId\s*=\s*"([\w.]+)"', source.stdout)
     sdk = re.search(r"\bminSdk\s*=\s*(\d+)", source.stdout)
     if not package or not sdk:
@@ -127,18 +137,18 @@ def release_data(config):
             raise
         latest_id = None
 
-    try:
-        metadata = signed_metadata(config)
-    except Exception as error:
-        metadata = None
-        print(f"Signed app metadata unavailable ({type(error).__name__}); keeping GitHub release fields.", file=sys.stderr)
+    signed = {}
+    for platform in PLATFORMS:
+        try:
+            signed[platform] = signed_metadata(config, platform)
+        except Exception as error:
+            print(f"{platform} metadata unavailable ({type(error).__name__}); using GitHub fields.", file=sys.stderr)
 
     releases = []
     for record in raw_releases:
         if record["draft"] or record["prerelease"]:
             continue
         assets = []
-        requirements = None
         version = None
         for asset in record.get("assets", []):
             apk_match = re.fullmatch(r"CaiXiaoTong-(\d+\.\d+\.\d+)-release\.apk", asset["name"])
@@ -149,61 +159,33 @@ def release_data(config):
             if not apk_match and not ipa_match:
                 continue
             url = asset["browser_download_url"]
-            if not url.startswith(f"https://github.com/{repository}/releases/download/"):
+            if url != f"https://github.com/{repository}/releases/download/{record['tag_name']}/{asset['name']}":
                 raise ValueError("Unexpected release asset download origin")
             digest = asset.get("digest") or ""
             digest = digest.removeprefix("sha256:") if digest.startswith("sha256:") else None
             if digest and not re.fullmatch(r"[a-fA-F0-9]{64}", digest):
                 digest = None
-            if apk_match:
-                if requirements is None:
-                    requirements = release_requirements(record["tag_name"])
-                info = {
-                    "id": str(asset["id"]),
-                    "name": asset["name"],
-                    "sizeBytes": asset["size"],
-                    "downloadUrl": url,
-                    "sha256": digest,
-                    "platform": "android",
-                    **requirements,
-                }
-                if (
-                    metadata
-                    and metadata["versionName"] == record["tag_name"].removeprefix("v")
-                    and url in metadata["urls"]
-                ):
-                    if metadata["size"] != asset["size"] or (
-                        digest and digest.lower() != metadata["sha256"].lower()
-                    ):
-                        raise ValueError("GitHub asset and signed app metadata disagree")
-                    if (
-                        requirements["minSdk"] != metadata["minSdk"]
-                        or requirements["packageName"] != metadata["packageName"]
-                    ):
-                        raise ValueError("Release source and signed app metadata disagree")
-                    info.update(
-                        sha256=metadata["sha256"],
-                        minSdk=metadata["minSdk"],
-                        packageName=metadata["packageName"],
-                    )
-                if not info["sha256"] or not isinstance(info["sizeBytes"], int) or info["sizeBytes"] <= 0:
-                    raise ValueError(f"Release {record['tag_name']} is missing APK size or SHA-256")
-                version = apk_match.group(1)
-            else:
-                info = {
-                    "id": str(asset["id"]),
-                    "name": asset["name"],
-                    "sizeBytes": asset["size"],
-                    "downloadUrl": url,
-                    "sha256": digest,
-                    "platform": "ios",
-                    "minimumOs": "16.0",
-                    "packageName": "io.github.caixiaotong",
-                }
-                if not isinstance(info["sizeBytes"], int) or info["sizeBytes"] <= 0:
-                    raise ValueError(f"Release {record['tag_name']} is missing IPA size")
-                version = version or ipa_match.group(1)
-            assets.append(info)
+            platform = "android" if apk_match else "ios"
+            name = (apk_match or ipa_match).group(1)
+            if version and name != version or any(item["platform"] == platform for item in assets):
+                raise ValueError(f"Ambiguous packages in {record['tag_name']}")
+            version = name
+            requirements = release_requirements(record["tag_name"], platform)
+            metadata = signed.get(platform)
+            if metadata and metadata["releaseUrl"] == record["html_url"]:
+                addresses = metadata["urls"] if apk_match else [metadata["downloadUrl"]]
+                if (url not in addresses or metadata["versionName"] != version or metadata["size"] != asset["size"]
+                        or digest and digest.lower() != metadata["sha256"].lower()):
+                    raise ValueError("GitHub asset and signed app metadata disagree")
+                if (requirements["packageName"] != metadata["packageName"] or
+                        (requirements["minSdk"] != metadata["minSdk"] if apk_match else
+                         requirements["minimumOs"] != metadata["minIosVersion"])):
+                    raise ValueError("Release source and signed app metadata disagree")
+                digest = metadata["sha256"]
+            if (apk_match and not digest) or not isinstance(asset["size"], int) or asset["size"] <= 0:
+                raise ValueError(f"Release {record['tag_name']} is missing size or SHA-256")
+            assets.append(dict(id=str(asset["id"]), name=asset["name"], sizeBytes=asset["size"],
+                               downloadUrl=url, sha256=digest, platform=platform, **requirements))
         if not assets:
             continue
         if not record.get("published_at"):
@@ -212,12 +194,18 @@ def release_data(config):
             raise ValueError(f"Release {record['tag_name']} has an invalid asset version")
         releases.append({"id": str(record["id"]), "versionName": version,
                          "channel": "stable", "name": record["name"] or record["tag_name"],
-                         "publishedAt": record["published_at"], "notes": record.get("body") or "",
+                         "publishedAt": record["published_at"], "notes": changelog(record.get("body")),
                          "releaseUrl": record["html_url"], "assets": assets})
     releases.sort(key=lambda release: release["publishedAt"], reverse=True)
     latest = next((release for release in releases if release["id"] == str(latest_id)), None)
+    latest_by_platform = {}
+    for platform in PLATFORMS:
+        candidates = [item for item in releases if any(asset["platform"] == platform for asset in item["assets"])]
+        signed_url = signed.get(platform, {}).get("releaseUrl")
+        latest_by_platform[platform] = max(candidates, default=None, key=lambda item: (
+            item["releaseUrl"] == signed_url, tuple(map(int, item["versionName"].split(".")))))
     return {"schemaVersion": 1, "generatedAt": datetime.now(timezone.utc).isoformat(),
-            "repository": repository, "latest": latest, "releases": releases,
+            "repository": repository, "latest": latest, "latestByPlatform": latest_by_platform, "releases": releases,
             "downloadSources": config["downloadSources"]}
 
 

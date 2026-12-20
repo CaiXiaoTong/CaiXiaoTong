@@ -18,6 +18,7 @@ on:
       - "updates/release-please/*.json"
       - ".github/workflows/build.yml"
       - ".github/scripts/prepare_build_version.py"
+      - ".github/scripts/release_notes.py"
       - ".github/scripts/prepare_ios_payment_sdks.py"
       - ".github/scripts/verify_profiles.py"
   pull_request:
@@ -37,6 +38,7 @@ on:
       - "updates/release-please/*.json"
       - ".github/workflows/build.yml"
       - ".github/scripts/prepare_build_version.py"
+      - ".github/scripts/release_notes.py"
       - ".github/scripts/prepare_ios_payment_sdks.py"
       - ".github/scripts/verify_profiles.py"
   workflow_dispatch:
@@ -74,7 +76,9 @@ jobs:
       pull-requests: write
     outputs:
       release_tag: ${{ steps.version.outputs.release_tag }}
-      reused: ${{ steps.existing.outputs.reused }}
+      target: ${{ steps.platforms.outputs.target }}
+      android: ${{ steps.platforms.outputs.android }}
+      ios: ${{ steps.platforms.outputs.ios }}
     steps:
       - name: Update the release PR or create its draft Release
         id: release
@@ -97,61 +101,34 @@ jobs:
           RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
           GH_TOKEN: ${{ github.token }}
         run: python .github/scripts/prepare_build_version.py --release-tag "$RELEASE_TAG"
-      - name: Reuse an already published APK on retries
-        id: existing
+      - name: Select platforms from the merged release PR
+        id: platforms
         if: steps.version.outputs.publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
-          VERSION_NAME: ${{ steps.version.outputs.version_name }}
-        run: |
-          set -euo pipefail
-          mkdir -p release-input
-          # Draft Releases require push access even for reads. Keep these calls in this job.
-          gh release view "$RELEASE_TAG" --json assets --jq '.assets | map(select(.name | endswith(".apk"))) | length' > apk-count.txt
-          COUNT=$(cat apk-count.txt)
-          if [ "$COUNT" -gt 1 ]; then
-            echo "Release contains multiple APKs; refusing to choose or replace one." >&2
-            exit 1
-          fi
-          if [ "$COUNT" = 1 ]; then
-            gh release download "$RELEASE_TAG" --pattern '*.apk' --dir release-input
-            test -f "release-input/CaiXiaoTong-${VERSION_NAME}-release.apk"
-            echo 'reused=true' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Prepare release notes
-        if: steps.version.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p release-input
-          gh release view "$RELEASE_TAG" --json body --jq '.body' > release-input/release-notes.md
-      - name: Pass release input to the read-only build job
+        run: python .github/scripts/release_notes.py prepare
+      - name: Save shared build metadata
         if: steps.version.outputs.publish == 'true'
         uses: actions/upload-artifact@v7.0.1
         with:
           name: release-preparation
-          path: release-input/
+          path: build-metadata.json
           if-no-files-found: error
           retention-days: 7
 
   build:
     needs: release-please
-    if: always() && (needs.release-please.result == 'success' || needs.release-please.result == 'skipped') && (github.event_name != 'workflow_dispatch' || inputs.target_platforms == 'android' || inputs.target_platforms == 'all')
+    if: >-
+      !cancelled() && needs.release-please.result != 'failure' &&
+      inputs.target_platforms != 'ios' && needs.release-please.outputs.android != 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       version_name: ${{ steps.version.outputs.version_name }}
-      channel: ${{ steps.version.outputs.channel }}
       build_type: ${{ steps.version.outputs.build_type }}
-      publish: ${{ steps.version.outputs.publish }}
-      release_tag: ${{ steps.version.outputs.release_tag }}
-      reused: ${{ needs.release-please.outputs.reused }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -168,23 +145,14 @@ jobs:
           REQUESTED_UMENG_ENABLED: ${{ inputs.umeng_enabled }}
           GH_TOKEN: ${{ github.token }}
         run: python .github/scripts/prepare_build_version.py --release-tag "$RELEASE_TAG"
-      - name: Read prepared release input
-        if: steps.version.outputs.publish == 'true'
-        uses: actions/download-artifact@v8.0.1
-        with:
-          name: release-preparation
-          path: release-input
       - uses: actions/setup-java@v6.0.1
-        if: needs.release-please.outputs.reused != 'true'
         with:
           distribution: temurin
           java-version: 22
       - uses: gradle/actions/setup-gradle@v6.3.0
-        if: needs.release-please.outputs.reused != 'true'
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Build APK
-        if: needs.release-please.outputs.reused != 'true'
         shell: bash
         env:
           BUILD_TYPE: ${{ steps.version.outputs.build_type }}
@@ -206,7 +174,7 @@ jobs:
             :app:testDebugUnitTest --tests '*AppHttpTest' --tests '*AppPreferencesRepositoryTest' --tests '*PreferencesStartupTest' \
             --no-configuration-cache --console=plain
       - name: Verify release profiles
-        if: steps.version.outputs.build_type == 'release' && needs.release-please.outputs.reused != 'true'
+        if: steps.version.outputs.build_type == 'release'
         run: python .github/scripts/verify_profiles.py app/build/outputs/apk/release/app-release-unsigned.apk --mapping app/build/outputs/mapping/release/mapping.txt
       - name: Upload debug APK
         if: steps.version.outputs.build_type == 'debug'
@@ -216,30 +184,20 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           compression-level: 1
-      - name: Prepare release input
-        if: steps.version.outputs.build_type == 'release'
-        shell: bash
-        env:
-          REUSED: ${{ needs.release-please.outputs.reused }}
-        run: |
-          set -euo pipefail
-          mkdir -p release-input
-          if [ "$REUSED" != true ]; then
-            cp app/build/outputs/apk/release/app-release-unsigned.apk release-input/
-            cp build-metadata.json release-input/
-          fi
       - name: Upload release input
         if: steps.version.outputs.build_type == 'release'
         uses: actions/upload-artifact@v7.0.1
         with:
           name: release-input
-          path: release-input/
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 7
 
   build-ios:
     needs: release-please
-    if: always() && (needs.release-please.result == 'success' || needs.release-please.result == 'skipped') && (github.event_name != 'workflow_dispatch' || inputs.target_platforms == 'ios' || inputs.target_platforms == 'all')
+    if: >-
+      !cancelled() && needs.release-please.result != 'failure' &&
+      inputs.target_platforms != 'android' && needs.release-please.outputs.ios != 'false'
     runs-on: macos-latest
     timeout-minutes: 45
     permissions:
@@ -314,6 +272,8 @@ jobs:
             -derivedDataPath iosApp/DerivedData \
             MARKETING_VERSION="$MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$VERSION_CODE" \
+            CAIXIAOTONG_VERSION_NAME="$VERSION_NAME" \
+            CAIXIAOTONG_UPDATE_CHANNEL="${{ steps.version.outputs.channel }}" \
             CAIXIAOTONG_UMENG_ENABLED="${UMENG_ENABLED:-false}" \
             CAIXIAOTONG_UMENG_APP_KEY="${UMENG_APP_KEY:-}" \
             CAIXIAOTONG_UMENG_CHANNEL="${UMENG_CHANNEL:-}" \
@@ -350,12 +310,12 @@ jobs:
           path: ~/.konan
           key: ${{ steps.native-cache.outputs.cache-primary-key }}
 
-  release:
-    needs: [build, build-ios]
-    if: always() && needs.build.result == 'success' && (needs.build-ios.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.target_platforms == 'android')) && needs.build.outputs.build_type == 'release' && github.event_name != 'pull_request'
+  sign-android:
+    needs: build
+    if: "!cancelled() && needs.build.result == 'success' && needs.build.outputs.build_type == 'release' && github.event_name != 'pull_request'"
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     outputs:
       signer_sha256: ${{ steps.sign.outputs.signer_sha256 }}
     steps:
@@ -363,16 +323,11 @@ jobs:
         with:
           name: release-input
           path: release-input
-      - uses: actions/download-artifact@v8.0.1
-        if: needs.build-ios.result == 'success'
-        with:
-          name: ${{ needs.build-ios.outputs.artifact_name }}
-          path: ios-release-input
       - uses: actions/setup-java@v6.0.1
         with:
           distribution: temurin
           java-version: 22
-      - name: Sign or verify the release APK
+      - name: Sign and verify the release APK
         id: sign
         shell: bash
         env:
@@ -380,7 +335,6 @@ jobs:
           ALIAS: ${{ secrets.ALIAS }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           VERSION_NAME: ${{ needs.build.outputs.version_name }}
-          REUSED: ${{ needs.build.outputs.reused }}
         run: |
           set -euo pipefail
           test -n "$SIGNING_KEY" && test -n "$ALIAS" && test -n "$KEYSTORE_PASSWORD"
@@ -393,13 +347,9 @@ jobs:
           printf '%s' "$SIGNING_KEY" | base64 --decode > "$SIGNING_FILE"
           keytool -exportcert -keystore "$SIGNING_FILE" -alias "$ALIAS" -storepass:env KEYSTORE_PASSWORD -file "$CERT_FILE"
           EXPECTED=$(sha256sum "$CERT_FILE" | cut -d ' ' -f1)
-          if [ "$REUSED" = true ]; then
-            cp "release-input/$OUT_NAME" "./$OUT_NAME"
-          else
-            "$BUILD_TOOLS/zipalign" -f 4 release-input/app-release-unsigned.apk "./$OUT_NAME"
-            "$BUILD_TOOLS/apksigner" sign --ks "$SIGNING_FILE" --ks-key-alias "$ALIAS" \
-              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD "./$OUT_NAME"
-          fi
+          "$BUILD_TOOLS/zipalign" -f 4 release-input/app-release-unsigned.apk "./$OUT_NAME"
+          "$BUILD_TOOLS/apksigner" sign --ks "$SIGNING_FILE" --ks-key-alias "$ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD "./$OUT_NAME"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "./$OUT_NAME" > signing-report.txt
           ACTUAL=$(sed -nE 's/^(Signer #[0-9]+|V[0-9]+(\.[0-9]+)* Signer( #[0-9]+)?):? certificate SHA-256 digest: ([a-fA-F0-9]{64})$/\4/p' signing-report.txt | tr 'A-F' 'a-f' | sort -u)
           test "$ACTUAL" = "$EXPECTED"
@@ -408,51 +358,83 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v7.0.1
         with:
-          name: ${{ steps.sign.outputs.apk }}
+          name: android-release-apk
           path: ./${{ steps.sign.outputs.apk }}
-          archive: false
+          archive: ${{ github.event_name == 'push' }}
+          compression-level: 0
           if-no-files-found: error
-      - name: Publish the Release without replacing existing APKs
-        if: needs.build.outputs.publish == 'true'
+
+  release:
+    needs: [release-please, sign-android, build-ios]
+    if: >-
+      !cancelled() && needs.release-please.result == 'success' && needs.release-please.outputs.release_tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      published_platform: ${{ steps.publish.outputs.published_platform }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.release_tag }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.1
+        with:
+          name: release-preparation
+      - uses: actions/download-artifact@v8.0.1
+        if: needs.sign-android.result == 'success'
+        with:
+          name: android-release-apk
+          path: packages/android
+      - uses: actions/download-artifact@v8.0.1
+        if: needs.build-ios.result == 'success'
+        with:
+          name: ${{ needs.build-ios.outputs.artifact_name }}
+          path: packages/ios
+      - name: Publish available packages without replacing existing assets
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
-          VERSION_NAME: ${{ needs.build.outputs.version_name }}
-          CHANNEL: ${{ needs.build.outputs.channel }}
-          APK: ${{ steps.sign.outputs.apk }}
-          REUSED: ${{ needs.build.outputs.reused }}
-          IOS_IPA_NAME: ${{ needs.build-ios.outputs.ipa_name }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.release_tag }}
+          RELEASE_TARGET: ${{ needs.release-please.outputs.target }}
+          ANDROID_READY: ${{ needs.sign-android.result == 'success' }}
+          IOS_READY: ${{ needs.build-ios.result == 'success' }}
+          IPA: ${{ needs.build-ios.outputs.ipa_name }}
         shell: bash
         run: |
           set -euo pipefail
-          case "$CHANNEL" in
-            stable) PRERELEASE=false ;;
-            beta) PRERELEASE=true ;;
-            *) echo "Unknown release channel." >&2; exit 1 ;;
-          esac
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            if [ "$REUSED" != true ]; then
-              gh release upload "$RELEASE_TAG" "./$APK" release-input/build-metadata.json
-            fi
-            if ! gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$IOS_IPA_NAME"; then
-              gh release upload "$RELEASE_TAG" "ios-release-input/$IOS_IPA_NAME"
-            fi
-            gh release edit "$RELEASE_TAG" --draft=false --prerelease="$PRERELEASE" --latest=false
-          else
-            echo "Releases must originate from a Release Please PR." >&2
-            exit 1
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > existing-assets.txt
+          files=()
+          if [ "$ANDROID_READY" = true ]; then
+            mapfile -t apks < <(find packages/android -maxdepth 1 -type f -name '*.apk' -print)
+            test "${#apks[@]}" -eq 1
+            files+=("${apks[0]}")
           fi
+          if [ "$IOS_READY" = true ]; then
+            test -f "packages/ios/$IPA"
+            files+=("packages/ios/$IPA")
+          fi
+          test "${#files[@]}" -gt 0
+          files+=(build-metadata.json)
+          for file in "${files[@]}"; do
+            if ! grep -Fxq "${file##*/}" existing-assets.txt; then
+              gh release upload "$RELEASE_TAG" "$file"
+            fi
+          done
+          python .github/scripts/release_notes.py publish
 
   publish-updates:
-    needs: [build, release]
-    if: needs.build.outputs.publish == 'true'
+    needs: [release-please, sign-android, release]
+    if: "!cancelled() && needs.release.result == 'success'"
     permissions:
       contents: write
+      actions: write
     uses: ./.github/workflows/publish-updates.yml
     with:
-      release_tag: ${{ needs.build.outputs.release_tag }}
-      signer_sha256: ${{ needs.release.outputs.signer_sha256 }}
+      release_tag: ${{ needs.release-please.outputs.release_tag }}
+      platform: ${{ needs.release.outputs.published_platform }}
+      signer_sha256: ${{ needs.sign-android.outputs.signer_sha256 }}
     secrets:
       UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
       UPDATE_PUBLISH_TOKEN: ${{ secrets.UPDATE_PUBLISH_TOKEN }}

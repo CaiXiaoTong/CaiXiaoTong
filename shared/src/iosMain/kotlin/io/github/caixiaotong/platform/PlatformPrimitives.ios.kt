@@ -120,7 +120,7 @@ actual fun validateStoredAvatarBytes(bytes: ByteArray, maxBytes: Int): Boolean {
     return image.width == 512 && image.height == 512
 }
 
-actual fun platformSdkLevel(): Int = Int.MAX_VALUE
+actual fun platformSdkLevel(): Int = 0
 
 actual fun platformStorageErrorDetail(error: Throwable): String? = null
 

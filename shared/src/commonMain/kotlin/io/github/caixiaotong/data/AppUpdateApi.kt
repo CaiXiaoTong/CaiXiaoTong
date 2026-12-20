@@ -6,6 +6,7 @@ import io.github.caixiaotong.platform.currentInstant
 import io.github.caixiaotong.platform.currentTimeMillis
 import io.github.caixiaotong.platform.monotonicMillis
 import io.github.caixiaotong.platform.platformLog
+import io.github.caixiaotong.platform.platformName
 import io.github.caixiaotong.platform.readBodyWithOverflowByte
 import io.github.caixiaotong.platform.socketTimeout
 import io.ktor.client.statement.HttpResponse
@@ -169,7 +170,7 @@ internal class AppUpdateApi(
         require(releases.all { it.packageName == request.packageName }) {
             "更新包名不匹配"
         }
-        val compatible = releases.filter { it.minSdk <= request.sdkInt }
+        val compatible = releases.filter { it.compatible(request.sdkInt, request.iosVersion) }
         val boundary = maxOf(releases.maxOf { it.maxForcedVersionCode }, store.forcedBoundary())
         val best = compatible.maxByOrNull { it.versionCode }?.let {
             it.copy(maxForcedVersionCode = boundary.coerceAtMost(it.versionCode - 1))
@@ -207,7 +208,7 @@ internal class AppUpdateApi(
         request: UpdateRequest,
     ): UpdateRelease = coroutineScope {
         val responses = Channel<SourceResult>(Channel.UNLIMITED)
-        val sourceList = sources(channel, "latest.json")
+        val sourceList = sources(channel, "latest.json", verifier.platform)
         val jobs = sourceList.mapIndexed { index, source ->
             launch {
                 var pointerReceived = false
@@ -225,6 +226,7 @@ internal class AppUpdateApi(
                     sourceSuccess(channel, source, stage, stageStarted)
                     pointerReceived = true
                     val (pointer, _) = verifier.payload(pointerBody)
+                    UpdateManifestVerifier.checkPlatform(pointer, verifier.platform)
                     require(pointer.strictLongValue("schemaVersion") == 1L && pointer.stringValue("channel") == channel)
                     val pointerRevision = pointer.strictLongValue("policyRevision")
                     if (Instant.parse(pointer.stringValue("expiresAt")) <= now()) {
@@ -234,7 +236,7 @@ internal class AppUpdateApi(
                     require(path.matches(Regex("manifests/[1-9][0-9]*-[a-f0-9]{64}\\.json")))
                     stage = "manifest"
                     stageStarted = monotonicMillis()
-                    val body = http.json(sources(channel, path)[index])
+                    val body = http.json(sources(channel, path, verifier.platform)[index])
                     sourceSuccess(channel, source, stage, stageStarted)
                     require(io.github.caixiaotong.platform.sha256Hex(body) == pointer.stringValue("manifestSha256"))
                     val (release, digest) = verifier.manifest(body, channel)
@@ -356,8 +358,8 @@ internal class AppUpdateApi(
         const val DEFAULT_SOURCE_TIMEOUT_MILLIS = 2 * UpdateHttp.DEFAULT_METADATA_TIMEOUT_MILLIS + 1_000L
         const val REPOSITORY = "CaiXiaoTong/CaiXiaoTong"
 
-        fun sources(channel: String, path: String): List<String> {
-            val file = "updates/$channel/$path"
+        fun sources(channel: String, path: String, platform: String = platformName.lowercase()): List<String> {
+            val file = if (platform == "ios") "updates/ios/$channel/$path" else "updates/$channel/$path"
             return listOf(
                 "https://api.github.com/repos/$REPOSITORY/contents/$file?ref=main",
                 "https://raw.githubusercontent.com/$REPOSITORY/main/$file",

@@ -15,6 +15,8 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     MARKETING_VERSION: "0.0.0"
     CURRENT_PROJECT_VERSION: "1"
+    CAIXIAOTONG_VERSION_NAME: $(MARKETING_VERSION)
+    CAIXIAOTONG_UPDATE_CHANNEL: stable
     CAIXIAOTONG_UMENG_ENABLED: "false"
     CAIXIAOTONG_UMENG_APP_KEY: ""
     CAIXIAOTONG_UMENG_CHANNEL: ""
@@ -53,6 +55,8 @@ targets:
           - zh-Hans
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CaiXiaoTongVersionName: $(CAIXIAOTONG_VERSION_NAME)
+        CaiXiaoTongUpdateChannel: $(CAIXIAOTONG_UPDATE_CHANNEL)
         CaiXiaoTongUmengEnabled: $(CAIXIAOTONG_UMENG_ENABLED)
         CaiXiaoTongUmengAppKey: $(CAIXIAOTONG_UMENG_APP_KEY)
         CaiXiaoTongUmengChannel: $(CAIXIAOTONG_UMENG_CHANNEL)

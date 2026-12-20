@@ -31,7 +31,7 @@ internal class SignedUpdateFixture {
         val manifest = sign(json)
         val hash = digestHex(manifest.toByteArray())
         val pointer = jsonObjectOf("schemaVersion" to (1), "channel" to (json.stringValue("channel")), "policyRevision" to (json.longValue("policyRevision")), "manifestPath" to ("manifests/${json.longValue("policyRevision")}-${hash}.json"), "manifestSha256" to (hash), "expiresAt" to (json.stringValue("expiresAt")))
-        return sign(pointer) to manifest
+        return sign(pointer.withField("platform", json["platform"])) to manifest
     }
 }
 
@@ -39,12 +39,12 @@ internal class SignedUpdateFixture {
 @Config(sdk = [35])
 class AppUpdateApiTest {
     private val fixture = SignedUpdateFixture()
-    private fun store(): UpdateCheckStore {
+    private fun store(verifier: UpdateManifestVerifier = fixture.verifier): UpdateCheckStore {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("signed-update-api-test", Context.MODE_PRIVATE)
         prefs.edit().clear().commit()
         resetUpdateFixture(prefs)
-        return updateStoreFixture(prefs, "package:stable:9", "package", 9, verifyCached = { body, channel -> fixture.verifier.manifest(body, channel).first })
+        return updateStoreFixture(prefs, "package:stable:9", "package", 9, verifyCached = { body, channel -> verifier.manifest(body, channel).first })
     }
     private open class FakeResponse(url: URL, private val body: String, private val status: Int = 200) : HttpFixture(url) {
         var disconnected = false
@@ -95,6 +95,31 @@ class AppUpdateApiTest {
         assertEquals("api.github.com", URL(sources.first()).host)
         sources.forEach { assertEquals("https", URL(it).protocol); assertFalse(it.contains("versionCode=")) }
         assertTrue(AppUpdateApi.cacheBust(sources.first()).contains("&t="))
+    }
+
+    @Test fun iosChecksItsOwnSignedReleaseAndNumericSystemRequirement() = runBlocking {
+        val verifier = UpdateManifestVerifier(Base64.getEncoder().encodeToString(fixture.key.public.encoded), "ios")
+        val root = "https://github.com/${AppUpdateApi.REPOSITORY}/releases"
+        val ios = fixture.json().withField("platform", "ios").withField("minSdk", null).withField("urls", null)
+            .withField("minIosVersion", "16.10").withField("releaseUrl", "$root/tag/v1.5.0")
+            .withField("downloadUrl", "$root/download/v1.5.0/CaiXiaoTong-1.5.0-ios-arm64-unsigned.ipa")
+        val (pointer, manifest) = fixture.pair(ios)
+        assertThrows(IllegalArgumentException::class.java) { fixture.verifier.manifest(manifest, "stable") }
+        for (invalid in listOf(fixture.json(), ios.withField("minIosVersion", 16), ios.withField("downloadUrl", "$root/app.apk"))) {
+            assertThrows(IllegalArgumentException::class.java) { verifier.manifest(fixture.sign(invalid), "stable") }
+        }
+        assertTrue(AppUpdateApi.sources("beta", "latest.json", "ios").all { "/updates/ios/beta/" in it })
+        val api = appUpdateApiFixture(fixtureUpdateHttp { url ->
+            check("/updates/ios/stable/" in url.path)
+            FakeResponse(url, if (url.path.endsWith("latest.json")) pointer else manifest)
+        }, verifier)
+        val request = fixture.request.copy(sdkInt = 0, iosVersion = "16.10.0")
+        val result = api.check(request, store(verifier))
+        assertEquals(UpdateCheckReason.UpdateAvailable, result.reason)
+        assertEquals("ios", result.release!!.platform)
+        assertTrue(result.release.urls.isEmpty())
+        assertEquals(UpdateCheckReason.NoCompatibleRelease,
+            api.check(request.copy(iosVersion = "16.2"), store(verifier)).reason)
     }
 
     @Test fun pythonPublisherOutputResolvesInAndroidAndSurvivesVerifiedCacheRestoration() = runBlocking {
@@ -584,6 +609,21 @@ class AppUpdateApiTest {
         assertTrue(store.cachedRelease()!!.required(9))
         assertEquals(9, restored().forcedBoundary())
     }
+    @Test fun cachedForceUsesCompatibleReleaseWithoutLosingTheBoundary() = runBlocking {
+        val updates = store()
+        val stable = fixture.json().withField("platform", "android")
+        val beta = fixture.json(version = 11, channel = "beta").withField("minSdk", 36)
+            .withField("maxForcedVersionCode", 9)
+        for (json in listOf(stable, beta)) {
+            val channel = json.stringValue("channel")
+            val (release, digest) = fixture.verifier.manifest(fixture.sign(json), channel)
+            updates.acceptPolicy(channel, release, digest)
+        }
+        val cached = checkNotNull(updates.cachedRelease())
+        assertEquals("stable", cached.channel)
+        assertTrue(cached.required(9))
+    }
+
     @Test fun signedSchemaRejectsInvalidNumbersChannelsHashesAndCdns() {
         val valid = fixture.sign(fixture.json())
         assertEquals(10, fixture.verifier.manifest(valid, "stable").first.versionCode)

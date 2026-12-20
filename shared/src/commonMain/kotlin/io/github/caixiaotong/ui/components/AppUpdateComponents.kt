@@ -134,6 +134,8 @@ internal fun AppUpdateDialog(state: AppUpdateUiState, onSkip: () -> Unit = {}, o
                         }
                         updatePublishedTime(release.publishedAt)?.let { Text("发布时间：$it", fontSize = 12.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary) }
+                        release.minIosVersion?.let { Text("系统要求：iOS $it 及以上", fontSize = 12.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary) }
                         HorizontalDivider(color = MiuixTheme.colorScheme.onSurface.copy(alpha = .06f))
                         if (state.required) Box(Modifier.fillMaxWidth()
                             .background(MiuixTheme.colorScheme.primary.copy(alpha = .07f), RoundedCornerShape(12.dp))
@@ -177,8 +179,9 @@ internal fun AppUpdateDialog(state: AppUpdateUiState, onSkip: () -> Unit = {}, o
 private fun UpdateDownloadButton(state: AppUpdateUiState, onDownload: () -> Unit,
     modifier: Modifier, compact: Boolean = false) {
     val primaryColors = ButtonDefaults.buttonColorsPrimary()
+    val incompatible = isIosPlatform && state.release?.compatible() == false
     Button(onClick = onDownload, modifier = modifier.heightIn(min = 48.dp).testTag("update-download"),
-        enabled = state.visible && !state.download.busy, colors = if (state.download.busy)
+        enabled = state.visible && !state.download.busy && !incompatible, colors = if (state.download.busy)
             primaryColors.copy(disabledColor = primaryColors.color, disabledContentColor = primaryColors.contentColor)
             else primaryColors,
         insideMargin = PaddingValues(horizontal = if (compact) 4.dp else 16.dp, vertical = 12.dp)) {
@@ -187,7 +190,7 @@ private fun UpdateDownloadButton(state: AppUpdateUiState, onDownload: () -> Unit
                 progress = state.download.percent?.let { it / 100f },
                 colors = ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = primaryColors.contentColor,
                     backgroundColor = primaryColors.contentColor.copy(alpha = .25f)))
-            Text(if (isIosPlatform) "前往下载页面" else when (state.download.phase) {
+            Text(if (incompatible) "请先升级 iOS" else if (isIosPlatform) "前往下载页面" else when (state.download.phase) {
                 UpdateDownloadPhase.Idle -> "下载安装"
                 UpdateDownloadPhase.SelectingSource -> "准备下载"
                 UpdateDownloadPhase.Downloading -> {

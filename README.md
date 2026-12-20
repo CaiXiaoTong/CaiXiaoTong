@@ -10,13 +10,13 @@
 [![Downloads](https://img.shields.io/github/downloads/CaiXiaoTong/CaiXiaoTong/total?style=flat&color=3478F6&label=downloads)](https://github.com/CaiXiaoTong/CaiXiaoTong/releases)
 [![Stars](https://img.shields.io/github/stars/CaiXiaoTong/CaiXiaoTong?style=flat&color=E5A438&label=stars)](https://github.com/CaiXiaoTong/CaiXiaoTong/stargazers)
 
-[![Android](https://img.shields.io/badge/Android-14%2B-3DDC84?style=flat&logo=android&logoColor=white)](https://github.com/CaiXiaoTong/CaiXiaoTong/releases/latest)
-[![iOS](https://img.shields.io/badge/iOS-16%2B-000000?style=flat&logo=apple&logoColor=white)](https://github.com/CaiXiaoTong/CaiXiaoTong/releases/latest)
+[![Android](https://img.shields.io/badge/Android-14%2B-3DDC84?style=flat&logo=android&logoColor=white)](https://github.com/CaiXiaoTong/CaiXiaoTong/releases)
+[![iOS](https://img.shields.io/badge/iOS-16%2B-000000?style=flat&logo=apple&logoColor=white)](https://github.com/CaiXiaoTong/CaiXiaoTong/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![License](https://img.shields.io/badge/License-GPL--3.0-3478F6?style=flat)](https://github.com/CaiXiaoTong/CaiXiaoTong/blob/main/LICENSE)
 
-**[下载正式版](https://github.com/CaiXiaoTong/CaiXiaoTong/releases/latest)** · **[界面预览](#界面预览)** · **[功能介绍](#功能介绍)** · **[项目文档](#项目文档)**
+**[下载正式版](https://github.com/CaiXiaoTong/CaiXiaoTong/releases)** · **[界面预览](#界面预览)** · **[功能介绍](#功能介绍)** · **[项目文档](#项目文档)**
 
 </div>
 
@@ -24,7 +24,7 @@
 
 ## 安装
 
-支持 **Android 14 及以上的 ARM64 设备**，以及 **iOS 16 及以上的设备**。前往 [Releases](https://github.com/CaiXiaoTong/CaiXiaoTong/releases/latest) 下载 `CaiXiaoTong-<版本>-release.apk` 直接安装，或下载 `CaiXiaoTong-<版本>-ios-arm64-unsigned.ipa` 后使用自己的证书自签安装。
+支持 **Android 14 及以上的 ARM64 设备**，以及 **iOS 16 及以上的设备**。两端可独立发布，请在 [Releases](https://github.com/CaiXiaoTong/CaiXiaoTong/releases) 选择对应平台的最新正式版。Android 下载 `CaiXiaoTong-<版本>-release.apk` 直接安装，iOS 下载 `CaiXiaoTong-<版本>-ios-arm64-unsigned.ipa` 后使用自己的证书自签安装。
 
 首次启动会引导你阅读使用须知与隐私说明、登录校园一卡通并选择外观。请使用**本人学号 / 工号和校园卡查询密码**登录；生活服务账号可跳过，拒绝使用须知则退出应用。应用内支持自动与手动检查更新，以及 **stable / beta** 更新渠道。
 

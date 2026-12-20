@@ -12,6 +12,7 @@ on:
       - "LICENSE"
       - "NOTICE"
       - ".github/workflows/pages.yml"
+      - ".github/scripts/release_notes.py"
   pull_request:
     branches: [main]
     paths:
@@ -23,6 +24,7 @@ on:
       - "LICENSE"
       - "NOTICE"
       - ".github/workflows/pages.yml"
+      - ".github/scripts/release_notes.py"
   release:
     types: [published, edited, deleted]
   workflow_run:
@@ -58,7 +60,7 @@ jobs:
     if: >-
       github.event_name != 'release' &&
       (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
