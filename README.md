@@ -38,10 +38,10 @@
     <th align="center">我的</th>
   </tr>
   <tr>
-    <td align="center"><img src="website/assets/screens/payment-light@2x.webp" width="200" alt="付款页面：二维码、条形码与校园卡余额"></td>
-    <td align="center"><img src="website/assets/screens/hall-light@2x.webp" width="200" alt="大厅页面：水电费、校园网与代人充值"></td>
-    <td align="center"><img src="website/assets/screens/bill-light@2x.webp" width="200" alt="账单页面：收支概览、搜索与交易明细"></td>
-    <td align="center"><img src="website/assets/screens/mine-light@2x.webp" width="200" alt="我的页面：个人资料、校园卡管理与应用设置"></td>
+    <td align="center"><img src="docs/images/screens/payment-light@2x.webp" width="200" alt="付款页面：二维码、条形码与校园卡余额"></td>
+    <td align="center"><img src="docs/images/screens/hall-light@2x.webp" width="200" alt="大厅页面：水电费、校园网与代人充值"></td>
+    <td align="center"><img src="docs/images/screens/bill-light@2x.webp" width="200" alt="账单页面：收支概览、搜索与交易明细"></td>
+    <td align="center"><img src="docs/images/screens/mine-light@2x.webp" width="200" alt="我的页面：个人资料、校园卡管理与应用设置"></td>
   </tr>
 </table>
 

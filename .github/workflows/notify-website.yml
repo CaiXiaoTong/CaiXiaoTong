@@ -1,0 +1,33 @@
+name: Refresh website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "updates/**"
+      - "!updates/release-please/**"
+      - "app/libs/README.md"
+      - "LICENSE"
+      - "NOTICE"
+      - "README.md"
+  release:
+    types: [published, edited, deleted]
+  workflow_run:
+    workflows: [Publish app update metadata]
+    types: [completed]
+    branches: [main, beta]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger website rebuild
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: gh api repos/CaiXiaoTong/caixiaotong.github.io/dispatches -f event_type=refresh-website
