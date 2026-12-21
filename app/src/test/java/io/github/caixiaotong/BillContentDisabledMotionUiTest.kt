@@ -7,7 +7,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import io.github.caixiaotong.preview.PreviewData
 import io.github.caixiaotong.ui.AppTheme
 import io.github.caixiaotong.ui.ThemeSettings
@@ -26,9 +27,11 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BillContentDisabledMotionUiTest {
-    @get:Rule val compose = createAndroidComposeRule<HiltUiTestActivity>(effectContext = object : MotionDurationScale {
-        override val scaleFactor = 0f
-    })
+    @get:Rule val compose = createAndroidComposeRule<HiltUiTestActivity>(
+        ComposeUiTestConfig(effectContext = object : MotionDurationScale {
+            override val scaleFactor = 0f
+        }),
+    )
 
     @Test fun disabledMotionReplacesQueryResultsWithoutAnOutgoingSnapshot() {
         val base = PreviewData.billState()

@@ -19,6 +19,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.IOException
 import kotlinx.io.readByteArray
+import kotlin.time.TimeSource
+import kotlin.time.Duration.Companion.milliseconds
 
 internal suspend fun KtorResponse.readBodyWithOverflowByte(limit: Int): ByteArray =
     bodyAsChannel().readBuffer(limit.toLong() + 1).readByteArray()
@@ -73,6 +75,7 @@ internal class KtorTransport(
             }
             consume(response).also { currentCoroutineContext().ensureActive() }
         }
+        val deadline = if (deadlineMillis > 0) TimeSource.Monotonic.markNow() else null
         try {
             return if (deadlineMillis > 0) withTimeout(deadlineMillis) { perform() } else perform()
         } catch (error: CancellationException) {
@@ -81,7 +84,8 @@ internal class KtorTransport(
             throw PlatformIoException("timeout", error, PlatformIoFailure.Timeout)
         } catch (error: IOException) {
             currentCoroutineContext().ensureActive()
-            val timeout = error is ConnectTimeoutException || error is HttpRequestTimeoutException || platformHttpTimeout(error)
+            val timeout = deadline?.let { it.elapsedNow() >= deadlineMillis.milliseconds } == true ||
+                error is ConnectTimeoutException || error is HttpRequestTimeoutException || platformHttpTimeout(error)
             val failure = if (timeout) PlatformIoFailure.Timeout else PlatformIoFailure.Network
             throw PlatformIoException(error.message, error, failure)
         }

@@ -20,7 +20,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.unit.dp
 import io.github.caixiaotong.ui.*
@@ -793,7 +793,7 @@ class GlassAppearanceUiTest {
         assertTrue("Disabled actions must use the same official material, underlay and shadow",
             original.sameAs(action.captureToImage().asAndroidBitmap()))
         action.performTouchInput { click() }
-        action.performSemanticsAction(SemanticsActions.OnClick) { it() }
+        action.performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
         assertEquals(0, clicks)
         compose.runOnIdle { enabled = true }
         action.assertIsEnabled().performClick()
@@ -837,7 +837,7 @@ class GlassAppearanceUiTest {
         val text = compose.onNode(hasText(label) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
             useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
-        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         val bounds = text.fetchSemanticsNode().boundsInRoot
         val padding = (bounds.width - layouts.single().size.width) / 2
         // Sample blank padding or the immediate text gutter, avoiding anti-aliased glyph edges.
@@ -869,7 +869,7 @@ class GlassAppearanceUiTest {
         val text = compose.onNode(hasText(label) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
             useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
-        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         val bounds = text.fetchSemanticsNode().boundsInRoot
         val background = Color(bitmap.getPixel(bounds.left.roundToInt(), bounds.top.roundToInt()))
         val foreground = layouts.single().layoutInput.style.color.compositeOver(background)

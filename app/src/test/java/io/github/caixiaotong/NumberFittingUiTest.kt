@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -57,7 +57,7 @@ class NumberFittingUiTest {
                     SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
                     .fetchSemanticsNode()
                 val layouts = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                 val layout = layouts.single()
                 val context = "$value at ${size}dp, font scale $scale"
                 assertEquals(context, 1, layout.lineCount)

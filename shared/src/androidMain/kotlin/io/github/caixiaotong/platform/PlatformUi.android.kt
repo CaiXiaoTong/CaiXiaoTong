@@ -178,7 +178,10 @@ actual fun platformScreenshotReminder(active: Boolean, onScreenshot: () -> Unit)
         fun stop() {
             if (registered && activity != null && callback != null) {
                 registered = false
-                runCatching { activity.unregisterScreenCaptureCallback(callback) }
+                try {
+                    activity.unregisterScreenCaptureCallback(callback)
+                } catch (_: IllegalArgumentException) {
+                }
             }
         }
         fun update() {

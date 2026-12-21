@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import io.github.caixiaotong.ui.ThemeSettings
 import io.github.caixiaotong.ui.YktApp
 import org.junit.Assert.*

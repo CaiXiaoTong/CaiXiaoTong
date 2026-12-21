@@ -15,7 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import io.github.caixiaotong.data.life.*
@@ -251,7 +251,7 @@ class Hui798UiTest {
         compose.onNodeWithText("暂未确认设备状态").assertDoesNotExist()
         compose.onNodeWithTag("hui798-primary-action").assertIsEnabled().assertTextContains("刷新状态")
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(occupiedMessage).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        compose.onNodeWithText(occupiedMessage).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         assertEquals("Occupied notice uses the shared error color", occupiedInk, layouts.single().layoutInput.style.color)
         assertFalse("Occupied error must be readable in full", layouts.single().isLineEllipsized(0))
         capture("occupied-${if (dark) "dark" else "light"}")

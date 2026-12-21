@@ -29,7 +29,11 @@ class HellobikeApiTest {
     private fun api(body: String, calls: MutableList<Reply> = mutableListOf(), httpStatus: Int = 200) =
         HellobikeApi(fixtureHttp { url -> Reply(url, body, httpStatus).also(calls::add) }, { 1_000_000 }, { 50_000 })
     private suspend fun rejected(operation: suspend () -> Any?) {
-        try { operation(); fail("A malformed or mismatched response cannot be accepted") } catch (_: HellobikeException) {}
+        try {
+            val result = operation()
+            fail("A malformed or mismatched response cannot be accepted: $result")
+        } catch (_: HellobikeException) {
+        }
     }
     @Test fun acceptedCreateWithoutAnIdUsesTheOfficialEmptyDataAndOrderStatusPath() = runBlocking {
         val calls = mutableListOf<Reply>()

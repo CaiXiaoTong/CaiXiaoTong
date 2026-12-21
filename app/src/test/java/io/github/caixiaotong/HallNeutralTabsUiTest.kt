@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -82,7 +82,7 @@ class HallNeutralTabsUiTest {
                 tabs.forEachIndexed { index, tab ->
                     val layouts = mutableListOf<TextLayoutResult>()
                     compose.onNode(hasText(labels[index]) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
-                        useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                        useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
                     val layout = layouts.single()
                     // Intrinsic width can round up past the integer layout width without hiding ink.
                     assertFalse("$theme ${labels[index]} must not be ellipsized", layout.isLineEllipsized(0))

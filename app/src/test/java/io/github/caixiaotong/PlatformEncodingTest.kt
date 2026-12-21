@@ -21,7 +21,10 @@ class PlatformEncodingTest {
             fun checkBytes(expected: () -> ByteArray, actual: () -> ByteArray) {
                 val original = runCatching(expected)
                 if (original.isSuccess) assertArrayEquals(text, original.getOrThrow(), actual())
-                else assertThrows(text, IllegalArgumentException::class.java) { actual() }
+                else assertThrows(text, IllegalArgumentException::class.java) {
+                    val decoded = actual()
+                    fail("Expected invalid Base64 input to fail, got ${decoded.size} bytes")
+                }
             }
             checkBytes({ Base64.getDecoder().decode(text) }) { base64Decode(text) }
             checkBytes({ Base64.getMimeDecoder().decode(text) }) { base64MimeDecode(text) }

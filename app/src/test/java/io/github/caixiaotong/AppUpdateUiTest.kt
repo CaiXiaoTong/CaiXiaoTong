@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
 import io.github.caixiaotong.data.UpdateRelease
@@ -315,7 +315,7 @@ class AppUpdateUiTest {
             compose.onNodeWithTag("app-update-dialog").assertDoesNotExist()
             val bounds = notice(noticeParent(list)).fetchSemanticsNode().boundsInRoot
             if (expectedTop == null) expectedTop = bounds.top
-            else assertEquals("All four tabs place the notice at the same top position", expectedTop!!, bounds.top, 1f)
+            else assertEquals("All four tabs place the notice at the same top position", expectedTop, bounds.top, 1f)
             capture("inline-$imageName-light")
             compose.runOnIdle { settings.setTheme(2) }
             capture("inline-$imageName-dark")

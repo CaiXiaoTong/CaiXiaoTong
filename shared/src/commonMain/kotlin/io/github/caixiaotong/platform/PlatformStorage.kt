@@ -47,12 +47,18 @@ fun AppDirectories.writeBytesAtomic(path: Path, bytes: ByteArray, checkActive: (
         checkActive()
         fileSystem.atomicMove(temp, path)
     } finally {
-        runCatching { fileSystem.delete(temp, mustExist = false) }
+        try {
+            fileSystem.delete(temp, mustExist = false)
+        } catch (_: Exception) {
+        }
     }
 }
 
 fun AppDirectories.deleteQuietly(path: Path) {
-    runCatching { fileSystem.delete(path, mustExist = false) }.getOrNull()
+    try {
+        fileSystem.delete(path, mustExist = false)
+    } catch (_: Exception) {
+    }
 }
 
 expect fun decodeImageBitmap(bytes: ByteArray, maxDimension: Int? = null): ImageBitmap?

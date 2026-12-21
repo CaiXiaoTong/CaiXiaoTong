@@ -1,5 +1,6 @@
 package io.github.caixiaotong.ui.pages
 
+import kotlinx.datetime.number
 import io.github.caixiaotong.ui.components.AppCard as Card
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -123,7 +124,7 @@ private fun StatsOverview(stats: BillStatsState) {
         BillDateMode.Month, BillDateMode.Year -> "${periodLabel}${typeLabel}合计"
     }
     val detail = when (stats.period.mode) {
-        BillDateMode.Month -> "${fullDate(stats.period.start)} 至 ${stats.period.end.dayOfMonth}日" +
+        BillDateMode.Month -> "${fullDate(stats.period.start)} 至 ${stats.period.end.day}日" +
             if (stats.dailyLoaded) " · $activeDays 天有记录" else ""
         BillDateMode.Year -> if (stats.dailyLoaded) if (activeDays > 0) "共 $activeDays 个月有记录" else "暂无记录"
             else "${fullDate(stats.period.start)} 至 ${fullDate(stats.period.end)}"
@@ -157,7 +158,7 @@ private fun StatsOverview(stats: BillStatsState) {
 }
 
 private fun fullDate(date: kotlinx.datetime.LocalDate): String =
-    "${date.year}年${date.monthNumber}月${date.dayOfMonth}日"
+    "${date.year}年${date.month.number}月${date.day}日"
 
 @Composable
 private fun StatsRanking(ranking: List<BillRecord>, onOpenDetail: (BillRecord) -> Unit,

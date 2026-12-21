@@ -471,8 +471,7 @@ class HellobikeApi internal constructor(
         return options.map { it.copy(defaultSelected = it === initial) }
     }
     override suspend fun pay(account: HellobikeAccount, session: HellobikeSession, orders: List<HellobikePayOrder>, option: HellobikePayOption): HellobikePayComponent {
-        val amount = orders.fold(PlatformDecimal.ZERO) { acc, item -> acc + PlatformDecimal.parse(item.amount) }.setScale(2, halfUp = true).toPlainString()
-        return standardPay(account, session.region, orders, option, "1", requestAmount = amount)
+        return standardPay(account, session.region, orders, option, "1", requestAmount = option.amount)
     }
     private suspend fun standardPay(account: HellobikeAccount, region: HellobikeRegion?, orders: List<HellobikePayOrder>,
         option: HellobikePayOption, businessType: String, requestAmount: String,

@@ -71,7 +71,10 @@ open class YktApplication : Application(), CameraXConfig.Provider, AndroidAppKoi
                 callback.value(LifeScannerResult.read(result.resultCode, result.data))
             }
             val launchScanner: () -> Unit = {
-                runCatching { ProcessCameraProvider.getInstance(context) }
+                try {
+                    ProcessCameraProvider.getInstance(context)
+                } catch (_: Exception) {
+                }
                 val appearance = ScannerAppearance(appearanceArg.themeMode, appearanceArg.accentMode, appearanceArg.glassStyle)
                 val motion = ScannerWindowMotion.forStyle(transitionStyle)
                 launcher.launch(

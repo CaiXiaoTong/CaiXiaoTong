@@ -3,10 +3,10 @@ package io.github.caixiaotong.data
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.net.NetworkInfo
 import android.net.Network
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import io.github.caixiaotong.setTestInternetAvailable
 import io.github.caixiaotong.platform.PlatformContext
 import io.github.caixiaotong.ui.allowOnlineEntry
 import org.junit.Assert.*
@@ -16,7 +16,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
-import org.robolectric.shadows.ShadowNetworkInfo
 import org.robolectric.shadows.ShadowNetwork
 import java.util.concurrent.TimeUnit
 
@@ -27,15 +26,11 @@ class NetworkMonitorTest {
     private val connectivity = app.getSystemService(ConnectivityManager::class.java)
 
     private fun online() {
-        shadowOf(connectivity).setActiveNetworkInfo(ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true))
-        val capabilities = ShadowNetworkCapabilities.newInstance()
-        shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        shadowOf(connectivity).setNetworkCapabilities(connectivity.activeNetwork, capabilities)
+        connectivity.setTestInternetAvailable(true)
     }
 
     private fun offline() {
-        shadowOf(connectivity).setActiveNetworkInfo(null)
+        connectivity.setTestInternetAvailable(false)
     }
 
     private fun available(callback: ConnectivityManager.NetworkCallback, network: Network) {

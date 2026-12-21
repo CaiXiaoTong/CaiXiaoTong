@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import io.github.caixiaotong.data.UpdateDownloadPhase
 import io.github.caixiaotong.data.UpdateDownloadState
 import io.github.caixiaotong.data.UpdateRelease

@@ -3,13 +3,14 @@ package io.github.caixiaotong
 import io.github.caixiaotong.ui.themeSettingsFixture
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -128,8 +129,8 @@ class EditingAndCodeDialogUiTest {
     @Test fun removedInputDoesNotLeaveAHitRegionThatPreventsOutsideDismissal() {
         var second by mutableStateOf(true)
         content { Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextField("", {}, label = "第一个", modifier = Modifier.trackInputFocus().fillMaxWidth())
-            if (second) TextField("", {}, label = "第二个", modifier = Modifier.trackInputFocus().fillMaxWidth())
+            TextField(rememberTextFieldState(), label = "第一个", modifier = Modifier.trackInputFocus().fillMaxWidth())
+            if (second) TextField(rememberTextFieldState(), label = "第二个", modifier = Modifier.trackInputFocus().fillMaxWidth())
         } }
         val oldBounds = field("第二个").fetchSemanticsNode().boundsInRoot
         compose.runOnIdle { second = false }
@@ -142,8 +143,8 @@ class EditingAndCodeDialogUiTest {
 
     @Test fun disabledFieldIsNotConsideredAnEditableFocusDestination() {
         content { Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextField("", {}, label = "可输入", modifier = Modifier.trackInputFocus().fillMaxWidth())
-            TextField("", {}, label = "不可输入", enabled = false, modifier = Modifier.trackInputFocus(false).fillMaxWidth())
+            TextField(rememberTextFieldState(), label = "可输入", modifier = Modifier.trackInputFocus().fillMaxWidth())
+            TextField(rememberTextFieldState(), label = "不可输入", enabled = false, modifier = Modifier.trackInputFocus(false).fillMaxWidth())
         } }
         field("可输入").performTouchInput { click(center) }
         val before = hides

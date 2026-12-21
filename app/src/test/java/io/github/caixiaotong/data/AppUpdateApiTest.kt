@@ -146,11 +146,12 @@ class AppUpdateApiTest {
         }, verifier) { instant }
         val result = api.check(UpdateRequest(expected.packageName, 9, 35, "beta"), restored())
         assertEquals(UpdateCheckReason.UpdateAvailable, result.reason)
-        assertEquals(100001, result.release!!.versionCode)
-        assertEquals("1.5.0-beta.100001", result.release!!.versionName)
-        assertEquals("beta", result.release!!.channel)
-        assertEquals(expected.sha256, result.release!!.sha256)
-        assertEquals(6, result.release!!.urls.size)
+        val release = result.release!!
+        assertEquals(100001, release.versionCode)
+        assertEquals("1.5.0-beta.100001", release.versionName)
+        assertEquals("beta", release.channel)
+        assertEquals(expected.sha256, release.sha256)
+        assertEquals(6, release.urls.size)
         assertEquals(result.release, restored().cachedRelease())
     }
     @Test fun unpublishedChannelsGiveAnExplicitResultWhileUnavailableServicesRemainFailures() = runBlocking {
@@ -566,8 +567,9 @@ class AppUpdateApiTest {
                 val pair = pairs.getValue(if (url.path.contains("/beta/")) "beta" else "stable")
                 (if (url.path.endsWith("latest.json")) pair.first else pair.second) to 200
             }.check(fixture.request.copy(channel = "beta"), store())
-            assertEquals(12, result.release!!.versionCode)
-            assertEquals(higher, result.release!!.channel)
+            val release = result.release!!
+            assertEquals(12, release.versionCode)
+            assertEquals(higher, release.channel)
             assertEquals(setOf("stable", "beta"), result.availableChannels)
         }
     }

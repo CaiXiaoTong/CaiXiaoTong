@@ -9,7 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.caixiaotong.data.PaymentAccount
@@ -155,7 +155,7 @@ class PaymentCardLayoutTest {
         for (text in listOf("付款码暂不可用", "网络连接失败，请下拉刷新")) {
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             compose.onNodeWithText(text).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) {
-                it(layouts)
+                check(it(layouts))
             }
             assertEquals("Read failure text must remain single-line", 1, layouts.single().lineCount)
         }

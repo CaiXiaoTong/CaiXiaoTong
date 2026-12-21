@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.caixiaotong.preview.PreviewData
 import io.github.caixiaotong.ui.AppTheme
@@ -45,7 +45,7 @@ class InteractionFeedbackUiTest {
     private fun pixels(node: SemanticsNodeInteraction) = node.captureToImage().asAndroidBitmap()
     private fun save(name: String) {
         val file = File("build/reports/interaction-feedback/$name.png")
-        file.parentFile.mkdirs()
+        requireNotNull(file.parentFile).mkdirs()
         file.outputStream().use { pixels(compose.onRoot()).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     private fun content(page: @Composable () -> Unit) {

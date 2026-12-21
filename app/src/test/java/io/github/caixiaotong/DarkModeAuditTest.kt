@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,7 +21,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.state.ToggleableState
@@ -80,11 +81,11 @@ class DarkModeAuditTest {
         settle()
     }
     private fun tab(label: String) {
-        compose.onNode((hasText(label) or hasContentDescription(label)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNode((hasText(label) or hasContentDescription(label)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
         settle()
     }
     private fun text(label: String) {
-        compose.onAllNodesWithText(label).onLast().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onAllNodesWithText(label).onLast().performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
         settle()
     }
 
@@ -113,7 +114,7 @@ class DarkModeAuditTest {
             val prefix = if (accent == 0) "dark" else "monet-dark"
             tab("账单"); capture("$prefix-bills")
             compose.onAllNodesWithText("第一餐厅一楼-扫码支付").onFirst()
-                .performSemanticsAction(SemanticsActions.OnClick) { it() }
+                .performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-bill-detail"); back()
             text("统计"); capture("$prefix-statistics")
             compose.onNodeWithTag("bill-stats-list").performScrollToIndex(6)
@@ -284,11 +285,11 @@ class DarkModeAuditTest {
             compose.runOnIdle { settings.setAccent(accent) }
             val prefix = if (accent == 0) "dark" else "monet-dark"
             tab("付款"); capture("$prefix-payment")
-            compose.onNodeWithContentDescription("付款二维码").performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithContentDescription("付款二维码").performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-qr-enlarged"); back()
-            compose.onNodeWithContentDescription("付款条形码").performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithContentDescription("付款条形码").performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-barcode-enlarged"); back()
-            compose.onAllNodesWithText("充值").onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onAllNodesWithText("充值").onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-recharge-empty")
             text("¥ 10"); capture("$prefix-recharge-selected")
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("12.34")
@@ -298,49 +299,49 @@ class DarkModeAuditTest {
             text("空调充值"); capture("$prefix-air-fee"); back()
             text("切换"); capture("$prefix-room-switch")
             text("解绑"); capture("$prefix-room-unbind-confirm"); back(); back()
-            compose.onNodeWithTag("network-recharge").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }; capture("$prefix-network-fee"); back()
-            compose.onNodeWithText("代人充值").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithTag("network-recharge").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { check(it()) }; capture("$prefix-network-fee"); back()
+            compose.onNodeWithText("代人充值").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-recipient-query")
             compose.onNode(hasSetTextAction() and hasText("学工号")).performTextInput("202600000002")
             text("查询"); capture("$prefix-recipient-selected"); back()
             tab("账单"); capture("$prefix-bills")
-            compose.onNodeWithContentDescription("筛选账单").performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithContentDescription("筛选账单").performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-bill-filter")
             back()
-            compose.onNodeWithContentDescription("选择日期").performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithContentDescription("选择日期").performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-date-month")
             for (mode in listOf("按日", "按年", "自定义时间段")) {
                 text("日期范围"); capture("$prefix-date-mode-dropdown")
                 text(mode); capture("$prefix-date-$mode")
             }
             back()
-            compose.onNodeWithText("统计").performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithText("统计").performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             compose.onNodeWithTag("bill-stats-list").performScrollToIndex(0); capture("$prefix-stats-top")
             compose.onNodeWithTag("bill-trend-plot").performTouchInput { click(center) }
             capture("$prefix-stats-tooltip")
             compose.onNodeWithTag("bill-stats-category").performScrollTo(); capture("$prefix-stats-category")
             compose.onNodeWithTag("bill-stats-list").performScrollToIndex(6); capture("$prefix-stats-ranking")
             compose.onAllNodes(hasClickAction() and hasText("餐厅", substring = true)).onFirst()
-                .performSemanticsAction(SemanticsActions.OnClick) { it() }
+                .performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             compose.onNodeWithText("交易成功").assertIsDisplayed()
             capture("$prefix-bill-detail"); back()
             compose.runOnIdle { bills.showDetails() }
             tab("我的"); capture("$prefix-mine")
-            compose.onNodeWithContentDescription("个人信息").performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithContentDescription("个人信息").performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-profile")
-            compose.onNodeWithContentDescription("更换头像").performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithContentDescription("更换头像").performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-avatar-choose"); back(); back()
             text("账户详情"); capture("$prefix-account"); back()
-            compose.onNodeWithText("挂失 / 解挂").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithText("挂失 / 解挂").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-card-manage"); back()
-            compose.onNodeWithText("修改查询密码").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithText("修改查询密码").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-card-password"); back()
-            compose.onNodeWithText("关于财小通").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithText("关于财小通").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-about")
             compose.onAllNodes(hasScrollToIndexAction()).onLast().performScrollToIndex(1)
             compose.onNodeWithText("引用").performScrollTo(); capture("$prefix-about-footer")
             text("引用"); capture("$prefix-references"); back(); back()
-            compose.onNodeWithText("应用设置").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+            compose.onNodeWithText("应用设置").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { check(it()) }
             capture("$prefix-settings")
             text("主题"); capture("$prefix-theme-top")
             text("颜色模式"); capture("$prefix-theme-dropdown"); back()
@@ -458,7 +459,7 @@ class DarkModeAuditTest {
                 compose.runOnIdle { project = item; ready = false }
                 capture("$prefix-fee-${item.name}-target")
                 if (!item.network) {
-                    compose.onNodeWithText("校区").performSemanticsAction(SemanticsActions.OnClick) { it() }; capture("$prefix-fee-${item.name}-dropdown")
+                    compose.onNodeWithText("校区").performSemanticsAction(SemanticsActions.OnClick) { check(it()) }; capture("$prefix-fee-${item.name}-dropdown")
                     back()
                     compose.runOnIdle { ready = true }; capture("$prefix-fee-${item.name}-amount")
                 }
@@ -597,9 +598,9 @@ class DarkModeAuditTest {
                                         if (screen == 2) {
                                             FeeLocationDropdown("位置", listOf("示例园区"), 1, true, {})
                                             AmountTextField(amount, { amount = it }, "金额", Modifier.fillMaxWidth())
-                                            TextField("", {}, label = "密码", modifier = Modifier.fillMaxWidth(),
+                                            TextField(rememberTextFieldState(), label = "密码", modifier = Modifier.fillMaxWidth(),
                                                 trailingIcon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Show), "显示密码", tint = c.onSurfaceVariantActions) })
-                                            TextField("", {}, label = "禁用输入", enabled = false, modifier = Modifier.trackInputFocus(false).fillMaxWidth().testTag("disabled-input"))
+                                            TextField(rememberTextFieldState(), label = "禁用输入", enabled = false, modifier = Modifier.trackInputFocus(false).fillMaxWidth().testTag("disabled-input"))
                                             InlineError("金额超出范围")
                                         } else {
                                             Row(verticalAlignment = Alignment.CenterVertically) {

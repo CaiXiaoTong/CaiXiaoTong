@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
@@ -246,7 +246,7 @@ class FeeSelectorUiTest {
         }
         compose.mainClock.autoAdvance = true
         for ((amount, message) in listOf("9" to "最低充值 ¥ 10", "501" to "单次最高 ¥ 500", "0" to formatError)) {
-            input.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus) { it() }
+            input.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus) { check(it()) }
             input.performTextReplacement(amount)
             compose.onNodeWithText(message).assertDoesNotExist()
             input.performImeAction()
@@ -255,7 +255,7 @@ class FeeSelectorUiTest {
             compose.onNodeWithText("请输入有效金额，最多两位小数").assertDoesNotExist()
             compose.onNodeWithText("重试").assertDoesNotExist()
         }
-        input.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus) { it() }
+        input.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus) { check(it()) }
         input.performTextReplacement("10")
         input.performTextReplacement("10.50")
         input.assertTextContains("10")
@@ -265,7 +265,7 @@ class FeeSelectorUiTest {
         input.performImeAction()
         input.performTextReplacement("")
         compose.onNodeWithText(formatError).assertDoesNotExist()
-        input.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus) { it() }
+        input.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus) { check(it()) }
         input.performTextReplacement("501")
         input.performImeAction()
         compose.onNodeWithText("单次最高 ¥ 500").assertIsDisplayed()

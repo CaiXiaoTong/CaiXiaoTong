@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.caixiaotong.data.*
@@ -55,7 +55,7 @@ class ReadLayoutMotionUiTest {
     private fun textLayout(text: String): TextLayoutResult {
         val result = mutableListOf<TextLayoutResult>()
         compose.onNode(hasText(text) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(result) }
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(result)) }
         return result.single()
     }
 
@@ -145,7 +145,7 @@ class ReadLayoutMotionUiTest {
         assertEquals(2, readings.size)
         readings.forEach { node ->
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
             assertEquals("Signs and decimals must remain together", 1, layouts.single().lineCount)
             assertFalse("Every digit must remain visible", layouts.single().hasVisualOverflow)
         }
@@ -406,8 +406,10 @@ class ReadLayoutMotionUiTest {
             HallPage(settings, 0.dp, dorm = current.value, isActive = active.value)
         }
         val panels = listOf("Lighting", "AirConditioning").map {
-            compose.onNodeWithTag("utility-panel-Zhengdong-$it")
+            compose.onNodeWithTag("utility-panel-Zhengdong-$it", useUnmergedTree = true)
         }
+        panels.first().performScrollTo()
+        panels.forEach { it.assertIsDisplayed() }
         val baselines = panels.map { it.captureToImage().asAndroidBitmap() }
         val identities = panels.map { it.fetchSemanticsNode().id }
         compose.runOnIdle { active.value = false }

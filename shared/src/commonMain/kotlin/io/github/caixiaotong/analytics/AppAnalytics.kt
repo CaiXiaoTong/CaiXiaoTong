@@ -124,7 +124,12 @@ class AppAnalytics(private val backend: AnalyticsBackend = NoOpAnalyticsBackend)
     }
 
     fun pause(context: PlatformContext) = lock.withLock {
-        if (foreground) runCatching { backend.pause(context) }
+        if (foreground) {
+            try {
+                backend.pause(context)
+            } catch (_: Exception) {
+            }
+        }
         foreground = false
         activeState.value = false
     }
@@ -141,7 +146,10 @@ class AppAnalytics(private val backend: AnalyticsBackend = NoOpAnalyticsBackend)
         updates.clear()
         if (initialized) {
             disabled = true
-            runCatching { backend.disable() }
+            try {
+                backend.disable()
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -226,7 +234,10 @@ class AppAnalytics(private val backend: AnalyticsBackend = NoOpAnalyticsBackend)
         !attempt.finished && accepted && !disabled && attempt.authorization == authorization
 
     private fun send(event: String, properties: Map<String, String> = emptyMap()) {
-        runCatching { backend.event(event, properties) }
+        try {
+            backend.event(event, properties)
+        } catch (_: Exception) {
+        }
     }
 
 }

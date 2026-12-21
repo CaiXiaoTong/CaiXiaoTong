@@ -147,7 +147,7 @@ internal fun cleanupRetiredStorage(cacheDir: File, marker: File) {
         }.isSuccess
     }
     if (!cleaned) return
-    runCatching {
+    try {
         val output = completion.startWrite()
         try {
             output.write(version.toByteArray())
@@ -156,6 +156,7 @@ internal fun cleanupRetiredStorage(cacheDir: File, marker: File) {
             completion.failWrite(output)
             throw error
         }
+    } catch (_: Exception) {
     }
 }
 

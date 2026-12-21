@@ -8,7 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.caixiaotong.ui.AppTheme
 import io.github.caixiaotong.ui.components.InlineErrorGroup
@@ -24,9 +25,11 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InlineErrorDisabledMotionUiTest {
-    @get:Rule val compose = createAndroidComposeRule<HiltUiTestActivity>(effectContext = object : MotionDurationScale {
-        override val scaleFactor = 0f
-    })
+    @get:Rule val compose = createAndroidComposeRule<HiltUiTestActivity>(
+        ComposeUiTestConfig(effectContext = object : MotionDurationScale {
+            override val scaleFactor = 0f
+        }),
+    )
     @Test fun disabledAnimationsShowAndClearFeedbackWithoutLeavingAnEmptySlot() {
         var error by mutableStateOf<String?>(null)
         compose.setContent {

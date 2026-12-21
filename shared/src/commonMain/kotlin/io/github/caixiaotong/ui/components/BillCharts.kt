@@ -1,5 +1,6 @@
 package io.github.caixiaotong.ui.components
 
+import kotlinx.datetime.number
 import io.github.caixiaotong.ui.components.AppTextButton as TextButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -76,7 +77,7 @@ internal fun DailyBillChart(
             Canvas(Modifier.fillMaxSize().testTag("bill-trend-plot")
                 .semantics {
                     contentDescription = selected?.let {
-                        val date = if (mode == BillDateMode.Year) "${it.date.year}年${it.date.monthNumber}月" else it.date.toString()
+                        val date = if (mode == BillDateMode.Year) "${it.date.year}年${it.date.month.number}月" else it.date.toString()
                         "$date，金额 ${money(it.amountCents)} 元"
                     } ?: "收支趋势"
                     customActions = listOf(CustomAccessibilityAction("查看下一个时间点") {
@@ -155,8 +156,8 @@ internal fun DailyBillChart(
             if (selected != null && selectedIndex >= 0) {
                 // Measure the label inside the plot, then keep it near the point without clipping.
                 Layout(modifier = Modifier.matchParentSize(), content = {
-                    val date = if (mode == BillDateMode.Year) "${selected.date.monthNumber}月"
-                        else "${selected.date.monthNumber}月${selected.date.dayOfMonth}日"
+                    val date = if (mode == BillDateMode.Year) "${selected.date.month.number}月"
+                        else "${selected.date.month.number}月${selected.date.day}日"
                     Text("$date · ¥ ${money(selected.amountCents)}",
                         Modifier.testTag("bill-trend-selection")
                             .semantics { onClick(label = "收起金额详情") { selectedDay = null; true } }
@@ -193,8 +194,8 @@ internal fun DailyBillChart(
 }
 
 private fun pointShort(point: BillDailyPoint, mode: BillDateMode): String =
-    if (mode == BillDateMode.Year) "${point.date.monthNumber}月"
-    else "${point.date.monthNumber}.${point.date.dayOfMonth}"
+    if (mode == BillDateMode.Year) "${point.date.month.number}月"
+    else "${point.date.month.number}.${point.date.day}"
 
 @Composable
 internal fun DailyBillChartPlaceholder(modifier: Modifier = Modifier) {
@@ -276,7 +277,9 @@ internal fun CategoryDonutChart(categories: List<BillCategory>, type: Int, modif
     val displayed = rememberChartValues(categories.associate { it.name to it.amountCents.toDouble() })
     val displayedTotal = displayed.values.sum()
     val assignedColors = remember(type) { linkedMapOf<String, Int>() }
-    categories.forEach { assignedColors.getOrPut(it.name) { assignedColors.size } }
+    categories.forEach { category ->
+        if (category.name !in assignedColors) assignedColors[category.name] = assignedColors.size
+    }
     fun categoryColor(name: String) = palette[(assignedColors[name] ?: 0) % palette.size]
     val summary = MiuixTheme.colorScheme.onSurfaceVariantSummary
     val grid = MiuixTheme.colorScheme.dividerLine

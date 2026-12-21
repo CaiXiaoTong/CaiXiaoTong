@@ -270,7 +270,10 @@ class AppUpdateViewModel internal constructor(
                         else -> UpdateFeedback.Failed
                     }
                     platformLog("AppUpdate", "check channel=$analyticsChannel result=$failureFeedback")
-                    runCatching { store.checked(now(), successful = false, channel = analyticsChannel) }
+                    try {
+                        store.checked(now(), successful = false, channel = analyticsChannel)
+                    } catch (_: Exception) {
+                    }
                     currentCoroutineContext().ensureActive()
                     if (generation != attempt || store.repository.readyOrNull() == null) return@launch
                     val forced = store.cachedRelease()?.takeIf { it.required(AppConfig.VERSION_CODE) }

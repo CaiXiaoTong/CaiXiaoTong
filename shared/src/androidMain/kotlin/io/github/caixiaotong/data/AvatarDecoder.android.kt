@@ -18,20 +18,22 @@ actual class AvatarDecoder actual constructor(private val context: PlatformConte
     }
 
     actual fun retain(uri: String) {
-        runCatching {
+        try {
             context.androidContext.contentResolver.takePersistableUriPermission(
                 Uri.parse(uri),
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
+        } catch (_: SecurityException) {
         }
     }
 
     actual fun release(uri: String) {
-        runCatching {
+        try {
             context.androidContext.contentResolver.releasePersistableUriPermission(
                 Uri.parse(uri),
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
+        } catch (_: SecurityException) {
         }
     }
 }

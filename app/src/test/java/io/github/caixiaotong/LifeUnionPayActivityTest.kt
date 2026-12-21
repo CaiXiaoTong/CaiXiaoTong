@@ -47,9 +47,7 @@ class LifeUnionPayActivityTest {
         val shadow = shadowOf(activity)
         assertNull(shadow.nextStartedActivityForResult)
         assertFalse(activity.isFinishing)
-        val sdkIntent = Intent(activity, Activity::class.java)
-        activity.startActivityForResult(sdkIntent, LifeUnionPayActivity.SdkRequestCode)
-        shadow.receiveResult(sdkIntent, Activity.RESULT_OK, Intent().putExtra("pay_result", "CANCEL"))
+        activity.deliverSdkResultForTest(Activity.RESULT_OK, Intent().putExtra("pay_result", "CANCEL"))
         assertTrue(activity.isFinishing)
         assertEquals(LifeUnionPayResult(17, "cancel"), contract.parseResult(shadow.resultCode, shadow.resultIntent))
         assertFalse(shadow.resultIntent.hasExtra(LifeUnionPayActivity.TransactionNumber))
@@ -80,7 +78,7 @@ class LifeUnionPayActivityTest {
         val shadow = shadowOf(activity)
         assertTrue(activity.isFinishing)
         assertEquals(LifeUnionPayResult(23, "launch_failed"), contract.parseResult(shadow.resultCode, shadow.resultIntent))
-        activity.startActivityForResult(Intent(activity, Activity::class.java), LifeUnionPayActivity.SdkRequestCode, null)
+        activity.startSdkForTest(Intent(activity, Activity::class.java))
         assertNull(shadow.nextStartedActivityForResult)
         controller.pause().stop().destroy()
     }
@@ -89,9 +87,8 @@ class LifeUnionPayActivityTest {
         val contract = LifeUnionPayContract()
         val controller = Robolectric.buildActivity(UnionPayWithoutPaymentApp::class.java,
             contract.createIntent(ApplicationProvider.getApplicationContext(), LifePaymentLaunch(29, "ride", "fixture-tn", "52")))
-            .create().start().resume()
+            .create(Bundle().apply { putBoolean(LifeUnionPayActivity.SdkStarted, true) }).start().resume()
         val activity = controller.get()
-        activity.startActivityForResult(Intent(activity, Activity::class.java), LifeUnionPayActivity.SdkRequestCode)
         controller.pause().stop()
         val looper = ShadowLooper.shadowMainLooper()
         looper.idleFor(Duration.ofSeconds(15))
@@ -105,6 +102,21 @@ class LifeUnionPayActivityTest {
         assertTrue(activity.isFinishing)
         assertEquals(LifeUnionPayResult(29, null), contract.parseResult(shadow.resultCode, shadow.resultIntent))
         controller.pause().stop().destroy()
+    }
+
+    private fun LifeUnionPayActivity.startSdkForTest(intent: Intent) {
+        LifeUnionPayActivity::class.java
+            .getDeclaredMethod("startActivityForResult", Intent::class.java, Int::class.javaPrimitiveType, Bundle::class.java)
+            .apply { isAccessible = true }
+            .invoke(this, intent, LifeUnionPayActivity.SdkRequestCode, null)
+    }
+
+    private fun LifeUnionPayActivity.deliverSdkResultForTest(resultCode: Int, data: Intent) {
+        LifeUnionPayActivity::class.java
+            .getDeclaredMethod("onActivityResult", Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType, Intent::class.java)
+            .apply { isAccessible = true }
+            .invoke(this, LifeUnionPayActivity.SdkRequestCode, resultCode, data)
     }
 }
 

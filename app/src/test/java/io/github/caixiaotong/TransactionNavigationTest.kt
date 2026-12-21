@@ -9,7 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import io.github.caixiaotong.data.*
 import io.github.caixiaotong.ui.ThemeSettings
 import io.github.caixiaotong.ui.YktApp
@@ -61,11 +61,7 @@ class TransactionNavigationTest {
     private fun rechargeScenario(finish: Boolean, delayedBills: Boolean = false) {
         val app = compose.activity.application
         val connectivity = compose.activity.getSystemService(android.net.ConnectivityManager::class.java)
-        shadowOf(connectivity).setActiveNetworkInfo(org.robolectric.shadows.ShadowNetworkInfo.newInstance(
-            android.net.NetworkInfo.DetailedState.CONNECTED, android.net.ConnectivityManager.TYPE_WIFI, 0, true, true))
-        val capabilities = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance()
-        shadowOf(capabilities).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        shadowOf(connectivity).setNetworkCapabilities(connectivity.activeNetwork, capabilities)
+        connectivity.setTestInternetAvailable(true)
         fun account() = PaymentAccount("fake-account", "fake-payacc", "1", "统一账户", if (paid) 7496 else 6496)
         var ledgerReady = !delayedBills
         val record = BillRecord("fake-order", "示例充值", "微信", "充值", "", "1", "1", 1000, 7496, 0,

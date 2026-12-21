@@ -6,14 +6,13 @@ import io.github.caixiaotong.data.yktApiFixture
 import io.github.caixiaotong.ui.themeSettingsFixture
 import io.github.caixiaotong.data.accountRepositoryFixture
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import io.github.caixiaotong.data.*
 import io.github.caixiaotong.preview.PreviewData
@@ -29,8 +28,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowNetworkCapabilities
-import org.robolectric.shadows.ShadowNetworkInfo
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.CountDownLatch
@@ -65,18 +62,15 @@ class NetworkRecoveryNavigationTest {
         val manager = compose.activity.getSystemService(ConnectivityManager::class.java)
         val previous = manager.activeNetwork
         if (connected) {
-            shadowOf(manager).setActiveNetworkInfo(ShadowNetworkInfo.newInstance(
-                android.net.NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true))
-            val capabilities = ShadowNetworkCapabilities.newInstance()
-            shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            shadowOf(manager).setNetworkCapabilities(manager.activeNetwork, capabilities)
+            manager.setTestInternetAvailable(true)
+            val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)!!
             shadowOf(manager).networkCallbacks.forEach {
                 it.onAvailable(manager.activeNetwork!!)
                 it.onCapabilitiesChanged(manager.activeNetwork!!, capabilities)
                 it.onBlockedStatusChanged(manager.activeNetwork!!, false)
             }
         } else {
-            shadowOf(manager).setActiveNetworkInfo(null)
+            manager.setTestInternetAvailable(false)
             if (previous != null) shadowOf(manager).networkCallbacks.forEach { it.onLost(previous) }
         }
         // The monitor debounces default-network handovers on the main Handler. Robolectric's
@@ -459,12 +453,12 @@ class NetworkRecoveryNavigationTest {
             assertNull(payment.state.value.code)
             compose.runOnIdle {
                 callback.onBlockedStatusChanged(defaultNetwork, true)
-                shadowOf(manager).setActiveNetworkInfo(null)
+                manager.setTestInternetAvailable(false)
                 shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS)
                 callback.onBlockedStatusChanged(defaultNetwork, false)
             }
             assertEquals(beforeBackground, paymentReads.get())
-            // The synchronous getter still reports null when ON_START runs.
+            // The synchronous getter still reports offline when ON_START runs.
             compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             await { payment.state.value.code != null && !payment.state.value.busy }
             assertNull(payment.state.value.error)

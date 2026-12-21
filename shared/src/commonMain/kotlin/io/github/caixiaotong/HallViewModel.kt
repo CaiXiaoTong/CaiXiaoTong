@@ -313,7 +313,10 @@ class HallViewModel internal constructor(
                 projects.forEach { project -> launch {
                     if (project.network) {
                         try {
-                            configurations.getValue(project).await().getOrThrow()
+                            configurations.getValue(project).await().fold(
+                                onSuccess = {},
+                                onFailure = { throw it },
+                            )
                             val query = repository.feeQuery(username, project, 0, emptyMap(), true)
                             query.tip?.let { throw YktException(it) }
                             network = query

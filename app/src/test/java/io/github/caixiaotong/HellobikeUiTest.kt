@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelStore
@@ -636,7 +636,7 @@ class HellobikeUiTest {
         fun check() {
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             compose.onNodeWithText(message, useUnmergedTree = true).assertIsDisplayed()
-                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
             val layout = layouts.single()
             assertEquals(message, layout.layoutInput.text.text)
             assertTrue(layout.lineCount > 1)
@@ -705,7 +705,7 @@ class HellobikeUiTest {
         capture("verification-content-$theme", "hellobike-login-sheet")
         compose.runOnIdle { api.sms = HellobikeSmsResult() }
         val slider = compose.onNodeWithTag("hellobike-slider-drag")
-        if (dark) slider.performSemanticsAction(SemanticsActions.SetProgress) { it(80f) }
+        if (dark) slider.performSemanticsAction(SemanticsActions.SetProgress) { check(it(80f)) }
         else slider.performTouchInput { swipe(centerLeft, center, 400) }
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithTag("hellobike-slider").assertDoesNotExist()

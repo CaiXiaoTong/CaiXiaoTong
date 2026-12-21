@@ -327,7 +327,12 @@ class AccountRepositoryTest {
             }
         }
         val v = MemoryVault(); val repo = accountRepositoryFixture(s, v)
-        val read = launch { runCatching { repo.paymentAccount("123") } }
+        val read = launch {
+            try {
+                repo.paymentAccount("123")
+            } catch (_: Exception) {
+            }
+        }
         try { withTimeout(1000) { entered.await() }; read.cancel() }
         finally { release.complete(Unit) }
         read.join()
@@ -346,7 +351,12 @@ class AccountRepositoryTest {
                 }
             }.apply { paymentFailures.add(AuthenticationRequired()) }
             val v = MemoryVault(); val repo = accountRepositoryFixture(s, v)
-            val read = launch { runCatching { repo.refresh() } }
+            val read = launch {
+                try {
+                    repo.refresh()
+                } catch (_: Exception) {
+                }
+            }
             try { withTimeout(1000) { entered.await() }; read.cancel() }
             finally { release.complete(Unit) }
             read.join()

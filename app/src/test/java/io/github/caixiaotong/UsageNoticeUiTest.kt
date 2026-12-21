@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import io.github.caixiaotong.data.UsageNotice
 import io.github.caixiaotong.ui.AppTheme
 import io.github.caixiaotong.ui.UsageConsent
@@ -84,7 +84,7 @@ class UsageNoticeUiTest {
         compose.onNodeWithText("登录").assertIsEnabled()
         compose.onNodeWithTag("usage-consent-checkbox").performClick()
         compose.onNodeWithText("登录").assertIsNotEnabled()
-        compose.onNodeWithText("密码").performSemanticsAction(SemanticsActions.OnImeAction) { it() }
+        compose.onNodeWithText("密码").performSemanticsAction(SemanticsActions.OnImeAction) { check(it()) }
         assertEquals(0, requests)
         compose.onNodeWithTag("usage-consent-row").performClick()
         compose.onNodeWithText("上滑并阅读").assertIsNotEnabled()
@@ -102,7 +102,7 @@ class UsageNoticeUiTest {
         compose.onNodeWithText("不同意").assertIsDisplayed()
         compose.onNodeWithText("上滑并阅读").assertIsDisplayed().assertIsNotEnabled()
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-        compose.onNodeWithText("上滑并阅读").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        compose.onNodeWithText("上滑并阅读").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         assertEquals(1, layouts.single().lineCount)
         capture("notice-narrow-large-dark")
         end(); capture("notice-narrow-large-dark-end")
@@ -158,6 +158,7 @@ class UsageNoticeUiTest {
         end()
         compose.onNodeWithText("同意并继续").performClick()
         compose.waitUntil(5_000) { consent.accepted }
+        compose.waitForIdle()
         compose.onNodeWithContentDescription("付款二维码").assertIsDisplayed()
         compose.onNodeWithTag("usage-notice-body").assertDoesNotExist()
         assertFalse(payments.state.value.needsLogin)

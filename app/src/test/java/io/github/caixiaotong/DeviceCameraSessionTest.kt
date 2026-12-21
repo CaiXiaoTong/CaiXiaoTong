@@ -6,6 +6,7 @@ import io.github.caixiaotong.ui.components.DeviceCameraBackend
 import io.github.caixiaotong.ui.components.DeviceCameraPhase
 import io.github.caixiaotong.ui.components.DeviceCameraSession
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -14,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeviceCameraSessionTest {
     private class Backend : DeviceCameraBackend {
         lateinit var events: DeviceCameraBackend.Events

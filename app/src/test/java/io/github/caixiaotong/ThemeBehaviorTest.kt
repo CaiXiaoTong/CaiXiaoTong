@@ -9,13 +9,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.caixiaotong.ui.AppTheme
 import io.github.caixiaotong.ui.components.DashboardPalette
@@ -58,7 +59,7 @@ class ThemeBehaviorTest {
             }
             CompositionLocalProvider(LocalConfiguration provides systemConfig) {
                 AppTheme(mode.value, accent.intValue) {
-                    var draft by remember { mutableStateOf("校园卡") }
+                    val draft = rememberTextFieldState("校园卡")
                     val listState = rememberLazyListState()
                     val dark = isSystemInDarkTheme()
                     val darkSurface = MiuixTheme.colorScheme.background.luminance() < .5f
@@ -72,7 +73,7 @@ class ThemeBehaviorTest {
                         screenWidth = width
                     }
                     Column(Modifier.fillMaxSize()) {
-                        BasicTextField(draft, { draft = it }, Modifier.testTag("theme-draft"))
+                        BasicTextField(draft, Modifier.testTag("theme-draft"))
                         LazyColumn(state = listState, modifier = Modifier.weight(1f).testTag("theme-list")) {
                             items(40) { Text("条目 $it", Modifier.height(48.dp)) }
                         }

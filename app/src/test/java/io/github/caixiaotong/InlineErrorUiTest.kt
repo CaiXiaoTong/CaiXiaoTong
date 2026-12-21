@@ -5,13 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.caixiaotong.data.*
 import io.github.caixiaotong.ui.AppTheme
@@ -178,7 +179,7 @@ class InlineErrorUiTest {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     PaymentAmountForm(config, amount, { amount = it }, listOf("微信"), 0, {}, false, true,
                         serverError, {}, onInputEdited = { edited += it; if (it == FormField.Amount) serverError = null })
-                    top.yukonga.miuix.kmp.basic.TextField(value = "", onValueChange = {}, label = "其他字段")
+                    top.yukonga.miuix.kmp.basic.TextField(state = rememberTextFieldState(), label = "其他字段")
                 }
             }
         }

@@ -6,10 +6,9 @@ import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.net.NetworkInfo
 import android.os.Looper
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.core.splashscreen.SplashScreen
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -29,8 +28,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowToast
-import org.robolectric.shadows.ShadowNetworkInfo
-import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.CountDownLatch
@@ -84,11 +81,7 @@ class UsageConsentStartupTest {
         repository = accountRepositoryFixture(service, vault)
         app.getSharedPreferences("usage_consent", Context.MODE_PRIVATE).edit().clear().commit()
         val connectivity = app.getSystemService(ConnectivityManager::class.java)
-        shadowOf(connectivity).setActiveNetworkInfo(ShadowNetworkInfo.newInstance(
-            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true))
-        val capabilities = ShadowNetworkCapabilities.newInstance()
-        shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        shadowOf(connectivity).setNetworkCapabilities(connectivity.activeNetwork, capabilities)
+        connectivity.setTestInternetAvailable(true)
         app.repository = repository
         app.preferences = appPreferencesRepositoryFixture(
             MemoryPreferences(AppPreferences(ui = UiPreferences(automaticUpdates = false))),

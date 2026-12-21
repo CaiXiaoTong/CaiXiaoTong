@@ -7,7 +7,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.app.ActivityOptionsCompat
 import io.github.caixiaotong.data.life.LifePaymentLaunch
 import io.github.caixiaotong.platform.platformRememberExternalPaymentLauncher
@@ -56,7 +56,8 @@ class LifePaymentEffectTest {
             assertEquals(listOf(1L to "launch_failed", 2L to "launch_failed"), returns)
             for (method in listOf("13", "52")) {
                 assertSame(fatal, assertThrows(AssertionError::class.java) {
-                    launcher(LifePaymentLaunch(3, "order", "mock", method))
+                    val result = launcher(LifePaymentLaunch(3, "order", "mock", method))
+                    fail("Expected a launch assertion, got $result")
                 })
             }
         }
