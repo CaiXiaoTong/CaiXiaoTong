@@ -1,0 +1,54 @@
+name: Sync release packages to R2
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+    secrets:
+      R2_ACCOUNT_ID:
+        required: false
+      R2_ACCESS_KEY_ID:
+        required: false
+      R2_SECRET_ACCESS_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing published Release tag to sync to Cloudflare R2
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-release-sync-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || vars.R2_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install R2 dependency
+        run: python -m pip install 'boto3>=1.35,<2'
+      - name: Copy published packages to R2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || 'caixiaotong-downloads' }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: python .github/scripts/sync_r2.py --tag "$RELEASE_TAG"

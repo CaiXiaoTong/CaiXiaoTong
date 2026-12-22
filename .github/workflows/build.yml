@@ -424,8 +424,21 @@ jobs:
           done
           python .github/scripts/release_notes.py publish
 
+  sync-r2:
+    needs: [release-please, release]
+    if: "!cancelled() && needs.release.result == 'success'"
+    permissions:
+      contents: read
+    uses: ./.github/workflows/sync-r2.yml
+    with:
+      release_tag: ${{ needs.release-please.outputs.release_tag }}
+    secrets:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
   publish-updates:
-    needs: [release-please, sign-android, release]
+    needs: [release-please, sign-android, release, sync-r2]
     if: "!cancelled() && needs.release.result == 'success'"
     permissions:
       contents: write

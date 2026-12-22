@@ -1,5 +1,6 @@
 {
   "apkCandidates": [
+    "https://pub-8601f78b1c6348baaf8929af0d447f29.r2.dev/{channel}/{tag}/{asset}",
     "https://ghfast.top/{officialUrl}",
     "https://gh-proxy.com/{officialUrl}",
     "https://ghproxy.net/{officialUrl}",

@@ -6,6 +6,8 @@
 
 `policy.json` 的 `channels` 管理 Android，`platforms.ios` 管理 iOS，各有 stable / beta 两个独立策略。`sources.json` 管理 APK 候选来源。Android 使用 `{stable|beta}/`，iOS 使用 `ios/{stable|beta}/`，每个目录独立存放签名 latest 与不可变 manifest。`maxForcedVersionCode=0` 不强制，上限必须小于本平台目标 versionCode，已发布边界不得下降。变更填写原因，由发布任务签入清单，客户端不直接读取策略文件。
 
+独立工作流 `Sync release packages to R2`（`.github/workflows/sync-r2.yml`）在构建发版后、签发更新清单前把同一 Release 的 APK、IPA 原样同步到 R2，也支持手动 `workflow_dispatch` 按 tag 补传历史版本，对象路径固定为 `{channel}/{tag}/{asset}`。自动同步默认关闭，配置 `R2_SYNC_ENABLED=true`、`R2_BUCKET` 以及 R2 的账户与 S3 访问密钥后才执行。同步不会重新编译或覆盖已有对象，写入前核对 GitHub 摘要；相同对象重复执行会直接跳过，同步异常不会阻断更新清单签发。
+
 ## 发布与维护
 
 1. 配置更新私钥、APK 签名和仓库权限，按[构建与发版](../docs/releases.md)维护版本 PR。

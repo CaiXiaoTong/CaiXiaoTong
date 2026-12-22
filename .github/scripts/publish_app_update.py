@@ -261,12 +261,14 @@ def android_identity(apk, tag, channel, public):
     return dict(packageName=package_name, versionCode=code, versionName=name, minSdk=min_sdk, signerSha256=signer)
 
 
-def apk_urls(repo, tag, asset, source_bytes, digest, size):
+def apk_urls(repo, tag, asset, source_bytes, digest, size, channel):
     official = https(asset["browser_download_url"])
     owner, repository = repo.split("/")
     templates = json.loads(source_bytes.decode("utf-8-sig"))["apkCandidates"]
-    candidates = list(dict.fromkeys(template.format(officialUrl=official, owner=owner, repo=repository,
-                                                  tag=quote(tag, safe=""), apk=quote(asset["name"], safe="")) for template in templates))
+    candidates = list(dict.fromkeys(template.format(
+        officialUrl=official, owner=owner, repo=repository, tag=quote(tag, safe=""),
+        apk=quote(asset["name"], safe=""), asset=quote(asset["name"], safe=""),
+        platform="android", channel=channel) for template in templates))
     def probe(url):
         start = time.monotonic()
         try:
@@ -345,7 +347,10 @@ def publish(release, platform, key, do_publish, maintenance):
         if code == old["versionCode"] and not refresh:
             return True
     if platform == "android":
-        identity.update(urls=apk_urls(repo, tag, asset, source_bytes, digest, size), sourceConfigSha256=source_hash)
+        identity.update(
+            urls=apk_urls(repo, tag, asset, source_bytes, digest, size, channel),
+            sourceConfigSha256=source_hash,
+        )
     # A failed pointer switch may leave an uploaded immutable manifest. Never reuse its revision.
     revisions = [int(path.name.split("-", 1)[0]) for path in (target / "manifests").glob("*.json")]
     revision = max(revisions + [old["policyRevision"] if old else 0]) + 1
